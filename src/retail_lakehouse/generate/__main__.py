@@ -32,11 +32,21 @@ def _read(sql: str) -> pd.DataFrame:
     return duckdb.connect().execute(sql).df()
 
 
-def write_by_day(frame: pd.DataFrame, table: str, day_column: str) -> None:
-    days = pd.to_datetime(frame[day_column]).dt.date
-    for day, part in frame.groupby(days):
+def conform(frame: pd.DataFrame, like: Path | None) -> duckdb.DuckDBPyRelation:
+    """Give change rows the exact column types of the table they change (pandas turns nullable ints into floats)."""
+    con = duckdb.connect()
+    con.register("frame", frame)
+    types = {} if like is None else {r[0]: r[1] for r in con.execute(f"describe select * from '{like}'").fetchall()}
+    cols = [f'try_cast("{c}" as {types[c]}) as "{c}"' if c in types else f'"{c}"' for c in frame.columns]
+    return con.sql(f"select {', '.join(cols)} from frame")
+
+
+def write_by_day(frame: pd.DataFrame, table: str, day_column: str, like: Path | None = None) -> None:
+    days = pd.to_datetime(frame[day_column]).dt.date.to_numpy()
+    for day in sorted(set(days)):
+        part = frame[days == day].drop(columns=[c for c in ["delivered_on"] if c in frame])
         out = LANDING_DIR / "batches" / day.isoformat() / f"{table}.parquet"
-        part.drop(columns=[c for c in ["delivered_on"] if c in part]).to_parquet(out, index=False)
+        conform(part, like).write_parquet(str(out), compression="zstd")
 
 
 def main() -> None:
@@ -60,7 +70,8 @@ def main() -> None:
         ("product", "product_key", "product_changes"),
         ("store", "store_key", "store_changes"),
     ]:
-        write_by_day(cdc.to_frame(delivered, entity, key), table, "delivered_on")
+        like = LANDING_DIR / "seed" / entity / f"{entity}.parquet"
+        write_by_day(cdc.to_frame(delivered, entity, key), table, "delivered_on", like)
         truth = cdc.to_frame(truth_events, entity, key)
         truth["changed_fields"] = [",".join(e.changed_fields) for e in truth_events if e.entity == entity]
         truth["change_type"] = [e.change_type for e in truth_events if e.entity == entity]

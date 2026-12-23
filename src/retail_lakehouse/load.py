@@ -7,6 +7,7 @@ no-op; the reconciliation then proves that every row of every file in the manife
 Usage:
     python -m retail_lakehouse.load seed              # reference tables + orders up to the cutoff
     python -m retail_lakehouse.load batch 2024-01-01  # one replay day
+    python -m retail_lakehouse.load replay 2024-01-07 # every replay day up to a date
 """
 
 from __future__ import annotations
@@ -64,20 +65,45 @@ def ensure_raw_table(cur, table: str, stage_path: str) -> None:
     cur.execute(f"alter table RETAIL.RAW.{table} add column {LOAD_COLUMNS}")
 
 
+class SchemaDriftError(RuntimeError):
+    """A landing file has columns the RAW table does not have; COPY would silently drop them."""
+
+
+def check_schema(cur, table: str, stage_path: str) -> None:
+    cur.execute(
+        f"select upper(column_name) from table(infer_schema(location => '@{STAGE}/{stage_path}', "
+        f"file_format => '{FILE_FORMAT}'))"
+    )
+    file_columns = {r[0] for r in cur.fetchall()}
+    cur.execute(
+        "select column_name from RETAIL.INFORMATION_SCHEMA.COLUMNS where table_schema = 'RAW' and table_name = %s",
+        (table.upper(),),
+    )
+    table_columns = {r[0] for r in cur.fetchall()}
+    new_columns = file_columns - table_columns
+    if new_columns:
+        raise SchemaDriftError(f"{stage_path} has columns missing from RAW.{table}: {sorted(new_columns)}")
+
+
 def load_files(cur, entries: list[dict], landing_dir: Path = LANDING_DIR) -> list[tuple]:
+    """Upload each landing folder once, then COPY file by file (COPY skips files it already loaded)."""
     results = []
-    for e in entries:
-        local = (landing_dir / e["path"]).resolve()
-        stage_dir = str(Path(e["path"]).parent)
-        cur.execute(f"put 'file://{local}' @{STAGE}/{stage_dir} auto_compress=false overwrite=false")
-        ensure_raw_table(cur, e["table"], e["path"])
+    for folder in sorted({str(Path(e["path"]).parent) for e in entries}):
         cur.execute(
-            f"""copy into RETAIL.RAW.{e["table"]} from @{STAGE}/{stage_dir}
+            f"put 'file://{(landing_dir / folder).resolve()}/*.parquet' @{STAGE}/{folder} "
+            "auto_compress=false overwrite=false"
+        )
+    for e in entries:
+        folder, name = str(Path(e["path"]).parent), Path(e["path"]).name
+        ensure_raw_table(cur, e["table"], e["path"])
+        check_schema(cur, e["table"], e["path"])
+        cur.execute(
+            f"""copy into RETAIL.RAW.{e["table"]} from @{STAGE}/{folder}
                 file_format = (format_name = '{FILE_FORMAT}')
                 match_by_column_name = case_insensitive
                 include_metadata = (_source_file = metadata$filename, _source_row = metadata$file_row_number,
                                     _loaded_at = metadata$start_scan_time)
-                pattern = '.*{Path(e["path"]).name}'"""
+                pattern = '.*/{name.replace(".", "[.]")}'"""
         )
         results.extend(cur.fetchall())
         cur.execute(
@@ -104,9 +130,11 @@ def refresh_reconciliation(cur) -> None:
 
 def main(argv: list[str]) -> None:
     kind = argv[0] if argv else "seed"
-    entries = [e for e in manifest() if e["kind"] == kind]
+    entries = [e for e in manifest() if e["kind"] == ("batch" if kind == "replay" else kind)]
     if kind == "batch":
         entries = [e for e in entries if e["batch_date"] == argv[1]]
+    elif kind == "replay":  # every day up to and including the given date
+        entries = [e for e in entries if e["batch_date"] <= argv[1]]
     if not entries:
         raise SystemExit(f"nothing to load for {argv}")
     with connect(role="RETAIL_TRANSFORMER", warehouse="RETAIL_WH", database="RETAIL") as conn:
