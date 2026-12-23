@@ -12,13 +12,13 @@ Output layout (under ``data/landing``):
 
 from __future__ import annotations
 
-import json
 import re
-from dataclasses import asdict, dataclass
 from datetime import date
 from pathlib import Path
 
 import duckdb
+
+from retail_lakehouse.manifest import ManifestEntry, write_manifest
 
 SOURCE_DIR = Path("data/raw/contoso")
 LANDING_DIR = Path("data/landing")
@@ -33,15 +33,6 @@ def snake(name: str) -> str:
     s = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name)
     s = re.sub(r"(?<=[A-Z])(?=[A-Z][a-z])", "_", s)
     return s.lower()
-
-
-@dataclass(frozen=True)
-class ManifestEntry:
-    path: str
-    table: str
-    kind: str  # seed | batch
-    batch_date: str | None
-    rows: int
 
 
 def _select_snake(con: duckdb.DuckDBPyConnection, source: Path) -> str:
@@ -97,7 +88,7 @@ def build_landing(
             rows = _write(con, sql, out)
             entries.append(ManifestEntry(str(out.relative_to(landing_dir)), table, "batch", day.isoformat(), rows))
 
-    (landing_dir / "manifest.json").write_text(json.dumps([asdict(e) for e in entries], indent=1))
+    write_manifest(landing_dir)
     return entries
 
 
