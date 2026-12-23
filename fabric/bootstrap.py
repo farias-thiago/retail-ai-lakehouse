@@ -13,15 +13,16 @@ import json
 from pathlib import Path
 
 from retail_lakehouse.fabric_api import call, find
+from retail_lakehouse.settings import require
 
 WORKSPACE = "Retail AI Lakehouse"
 CONNECTION = "snowflake-retail-fabric-mirror"
-SNOWFLAKE_SERVER = "fikunfx-ev81942.snowflakecomputing.com"
 PRIVATE_KEY = Path.home() / ".snowflake-personal/keys/fabric_mirror_rsa_key.p8"
 STATE = Path(__file__).with_name("environment.json")
 
 
 def main() -> None:
+    snowflake_server = f"{require('RETAIL_SF_ACCOUNT').lower()}.snowflakecomputing.com"
     capacity = next(
         c for c in call("GET", "/capacities")["value"] if c["sku"].startswith("FT") and c["state"] == "Active"
     )
@@ -50,7 +51,7 @@ def main() -> None:
                     "type": "Snowflake",
                     "creationMethod": "Snowflake.Databases",
                     "parameters": [
-                        {"dataType": "Text", "name": "server", "value": SNOWFLAKE_SERVER},
+                        {"dataType": "Text", "name": "server", "value": snowflake_server},
                         {"dataType": "Text", "name": "warehouse", "value": "RETAIL_WH"},
                         {"dataType": "Text", "name": "Role", "value": "RETAIL_FABRIC_MIRROR"},
                     ],

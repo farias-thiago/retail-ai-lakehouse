@@ -13,8 +13,9 @@ import time
 import urllib.error
 import urllib.request
 
+from retail_lakehouse.settings import require
+
 API = "https://api.fabric.microsoft.com/v1"
-TENANT = "FariasThiago.onmicrosoft.com"
 AZURE_CONFIG_DIR = os.path.expanduser("~/.azure-personal")
 
 
@@ -25,7 +26,17 @@ class FabricError(RuntimeError):
 def token(resource: str = "https://api.fabric.microsoft.com") -> str:
     env = {**os.environ, "AZURE_CONFIG_DIR": AZURE_CONFIG_DIR}
     out = subprocess.run(
-        ["az", "account", "get-access-token", "--resource", resource, "--tenant", TENANT, "-o", "json"],
+        [
+            "az",
+            "account",
+            "get-access-token",
+            "--resource",
+            resource,
+            "--tenant",
+            require("FABRIC_TENANT"),
+            "-o",
+            "json",
+        ],
         capture_output=True,
         text=True,
         check=True,

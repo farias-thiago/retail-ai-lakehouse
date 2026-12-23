@@ -22,6 +22,7 @@ import time
 from pathlib import Path
 
 from retail_lakehouse.fabric_api import AZURE_CONFIG_DIR, call, find
+from retail_lakehouse.settings import require
 
 HERE = Path(__file__).parent
 ROOT = HERE.parent
@@ -98,7 +99,7 @@ def main() -> None:
 
     env = json.loads((HERE / "environment.json").read_text())
     ws = env["workspace_id"]
-    credential = AzureCliCredential(tenant_id="FariasThiago.onmicrosoft.com")
+    credential = AzureCliCredential(tenant_id=require("FABRIC_TENANT"))
     for stage in args.stages:
         values = placeholder_values(ws, env)
         with tempfile.TemporaryDirectory() as raw_tmp:

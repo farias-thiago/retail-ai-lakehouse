@@ -12,9 +12,14 @@ from pathlib import Path
 
 import snowflake.connector
 
+from retail_lakehouse.settings import require
+
 CONFIG_PATH = Path(os.environ.get("RETAIL_SF_CONFIG", "~/.snowflake-personal/connections.toml")).expanduser()
 CONNECTION_NAME = os.environ.get("RETAIL_SF_CONNECTION", "personal")
-EXPECTED_ACCOUNT = os.environ.get("RETAIL_SF_ACCOUNT", "FIKUNFX-EV81942")
+
+
+def expected_account() -> str:
+    return require("RETAIL_SF_ACCOUNT").upper()
 
 
 class WrongAccountError(RuntimeError):
@@ -25,8 +30,9 @@ def load_connection_params(path: Path = CONFIG_PATH, name: str = CONNECTION_NAME
     with path.open("rb") as f:
         cfg = tomllib.load(f)
     params = dict(cfg[name])
-    if params.get("account", "").upper() != EXPECTED_ACCOUNT:
-        raise WrongAccountError(f"connection '{name}' points at {params.get('account')!r}, expected {EXPECTED_ACCOUNT}")
+    expected = expected_account()
+    if params.get("account", "").upper() != expected:
+        raise WrongAccountError(f"connection '{name}' points at {params.get('account')!r}, expected {expected}")
     if "private_key_file" in params:
         params["private_key_file"] = str(Path(params["private_key_file"]).expanduser())
     return params
@@ -36,7 +42,7 @@ def connect(**overrides) -> snowflake.connector.SnowflakeConnection:
     params = load_connection_params() | overrides
     conn = snowflake.connector.connect(**params)
     org, acct = conn.cursor().execute("select current_organization_name(), current_account_name()").fetchone()
-    if f"{org}-{acct}".upper() != EXPECTED_ACCOUNT:
+    if f"{org}-{acct}".upper() != expected_account():
         conn.close()
-        raise WrongAccountError(f"connected to {org}-{acct}, expected {EXPECTED_ACCOUNT}")
+        raise WrongAccountError(f"connected to {org}-{acct}, expected {expected_account()}")
     return conn
