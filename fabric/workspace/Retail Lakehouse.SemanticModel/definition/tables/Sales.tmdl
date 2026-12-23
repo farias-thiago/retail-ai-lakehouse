@@ -1,5 +1,50 @@
 table Sales
 
+	measure 'Member Share Label' = "of net sales, membership on the order date"
+
+	measure 'Member Net Sales Label' = "from " & FORMAT([Loyalty Members], "#,0") & " members"
+
+	measure 'Customers PY' = VAR lastSale = MAXX(ALL(Sales), Sales[Order Date]) RETURN CALCULATE([Customers], SAMEPERIODLASTYEAR(FILTER(VALUES('Date'[Date]), 'Date'[Date] <= lastSale)))
+		formatString: #,0
+
+	measure 'Customers vs PY' = VAR c = [Customers] VAR p = [Customers PY] RETURN IF(ISBLANK(p) || p = 0, "no prior-year data", FORMAT(DIVIDE(c - p, p), "▲ 0.0%;▼ 0.0%;● 0.0%") & " vs prior year")
+
+	measure 'Member Sales Label' = FORMAT([Member Net Sales], "$#,0") & " bought by members"
+
+	/// Net sales over the same dates one year earlier (capped at the last day with sales)
+	measure 'Net Sales PY' = VAR lastSale = MAXX(ALL(Sales), Sales[Order Date]) RETURN CALCULATE([Net Sales], SAMEPERIODLASTYEAR(FILTER(VALUES('Date'[Date]), 'Date'[Date] <= lastSale)))
+		formatString: \$#,0
+
+	measure 'Orders PY' = VAR lastSale = MAXX(ALL(Sales), Sales[Order Date]) RETURN CALCULATE([Orders], SAMEPERIODLASTYEAR(FILTER(VALUES('Date'[Date]), 'Date'[Date] <= lastSale)))
+		formatString: #,0
+
+	measure 'Gross Margin % PY' = VAR lastSale = MAXX(ALL(Sales), Sales[Order Date]) RETURN CALCULATE([Gross Margin %], SAMEPERIODLASTYEAR(FILTER(VALUES('Date'[Date]), 'Date'[Date] <= lastSale)))
+		formatString: 0.0%
+
+	measure 'Avg Order Value PY' = VAR lastSale = MAXX(ALL(Sales), Sales[Order Date]) RETURN CALCULATE([Avg Order Value], SAMEPERIODLASTYEAR(FILTER(VALUES('Date'[Date]), 'Date'[Date] <= lastSale)))
+		formatString: \$#,0.00
+
+	measure 'Net Sales YoY %' = DIVIDE([Net Sales] - [Net Sales PY], [Net Sales PY])
+		formatString: ▲ 0.0%;▼ 0.0%;0.0%
+
+	measure 'Net Sales vs PY' = VAR c = [Net Sales] VAR p = [Net Sales PY] RETURN IF(ISBLANK(p) || p = 0, "no prior-year data", FORMAT(DIVIDE(c - p, p), "▲ 0.0%;▼ 0.0%;● 0.0%") & " vs prior year")
+
+	measure 'Orders vs PY' = VAR c = [Orders] VAR p = [Orders PY] RETURN IF(ISBLANK(p) || p = 0, "no prior-year data", FORMAT(DIVIDE(c - p, p), "▲ 0.0%;▼ 0.0%;● 0.0%") & " vs prior year")
+
+	measure 'Avg Order Value vs PY' = VAR c = [Avg Order Value] VAR p = [Avg Order Value PY] RETURN IF(ISBLANK(p) || p = 0, "no prior-year data", FORMAT(DIVIDE(c - p, p), "▲ 0.0%;▼ 0.0%;● 0.0%") & " vs prior year")
+
+	measure 'Gross Margin vs PY' = VAR c = [Gross Margin %] VAR p = [Gross Margin % PY] RETURN IF(ISBLANK(p), "no prior-year data", FORMAT((c - p) * 100, "▲ 0.0;▼ 0.0;● 0.0") & " pts vs prior year")
+
+	measure 'Gross Margin' = [Net Sales] - SUM(Sales[Cost Amount USD])
+		formatString: \$#,0
+
+	/// Sales made while the customer was a loyalty member
+	measure 'Member Net Sales' = CALCULATE([Net Sales], Customer[Loyalty Member] = TRUE())
+		formatString: \$#,0
+
+	measure 'Non-member Net Sales' = CALCULATE([Net Sales], Customer[Loyalty Member] = FALSE())
+		formatString: \$#,0
+
 	/// Net sales in US dollars
 	measure 'Net Sales' = SUM(Sales[Net Amount USD])
 		formatString: \$#,0

@@ -1,5 +1,17 @@
 table Customer
 
+	measure 'Members Label' = FORMAT([Golden Customers from Sign-ups], "#,0") & " of them new people (entity resolution)"
+
+	measure 'Versions Label' = FORMAT(CALCULATE([Customer Versions], Customer[Change Source] = "loyalty"), "#,0") & " opened by loyalty enrollment"
+
+	/// Customers whose current version is a loyalty member
+	measure 'Loyalty Members' = CALCULATE(DISTINCTCOUNT(Customer[Customer Key]), Customer[Loyalty Member] = TRUE(), Customer[Is Current] = TRUE())
+		formatString: #,0
+
+	/// Share of members who were new people (no match among existing customers)
+	measure 'Golden Customer Share' = DIVIDE([Golden Customers from Sign-ups], [Loyalty Members])
+		formatString: 0.0%
+
 	measure 'Customer Versions' = COUNTROWS(Customer)
 		formatString: #,0
 

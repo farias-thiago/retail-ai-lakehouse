@@ -1,5 +1,18 @@
 table 'Forecast Backtest'
 
+	measure 'Error Reduction Pts' = [Error Reduction] * 100
+		formatString: 0.0" pts"
+
+	measure 'Holdout Label' = "8 weeks ahead, 26-week holdout"
+
+	measure 'Naive Label' = "same week one year earlier"
+
+	/// Points of WAPE removed by LightGBM against the seasonal naive
+	measure 'Error Reduction' = [WAPE Seasonal Naive] - [WAPE LightGBM]
+		formatString: 0.0%
+
+	measure 'Error Reduction Label' = FORMAT([Error Reduction] * 100, "0.0") & " pts lower than seasonal naive"
+
 	measure 'Backtest Actual' = SUM('Forecast Backtest'[Actual Units])
 		formatString: #,0
 

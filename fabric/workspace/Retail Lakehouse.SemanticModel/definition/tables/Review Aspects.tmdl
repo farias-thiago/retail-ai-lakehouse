@@ -1,5 +1,13 @@
 table 'Review Aspects'
 
+	measure 'Sentiment Label' = FORMAT([Negative Share], "0%") & " of aspect mentions negative"
+
+	measure 'Positive Mentions' = CALCULATE([Aspect Mentions], 'Review Aspects'[Sentiment] = "positive")
+		formatString: #,0
+
+	measure 'Negative Share' = DIVIDE([Negative Mentions], [Aspect Mentions])
+		formatString: 0.0%
+
 	measure 'Aspect Mentions' = COUNTROWS('Review Aspects')
 		formatString: #,0
 

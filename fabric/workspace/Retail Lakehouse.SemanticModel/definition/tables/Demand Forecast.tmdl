@@ -1,5 +1,10 @@
 table 'Demand Forecast'
 
+	measure 'Same Weeks Last Year' = SUM('Demand Forecast'[Seasonal Naive Units])
+		formatString: #,0
+
+	measure 'Forecast vs Last Year' = VAR c = [Forecast Units Next 8 Weeks] VAR p = [Same Weeks Last Year] RETURN IF(ISBLANK(p) || p = 0, "no prior-year data", FORMAT(DIVIDE(c - p, p), "▲ 0.0%;▼ 0.0%;● 0.0%") & " vs same weeks last year")
+
 	measure 'Forecast Units Next 8 Weeks' = SUM('Demand Forecast'[Forecast Units])
 		formatString: #,0
 

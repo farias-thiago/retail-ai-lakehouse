@@ -1,5 +1,17 @@
 table Reviews
 
+	measure 'Reviews Label' = [Languages] & " languages, extracted by an LLM"
+
+	measure 'Rating Label' = "stars, out of 5"
+
+	measure 'Match Label' = FORMAT([Order Match %], "0.0%") & " tied to their order"
+
+	measure 'Order Match %' = DIVIDE(CALCULATE([Review Count], Reviews[Order Matched] = TRUE()), [Review Count])
+		formatString: 0.0%
+
+	measure Languages = DISTINCTCOUNT(Reviews[Language])
+		formatString: 0
+
 	measure 'Review Count' = COUNTROWS(Reviews)
 		formatString: #,0
 
