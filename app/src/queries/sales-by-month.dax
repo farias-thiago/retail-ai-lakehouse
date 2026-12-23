@@ -1,0 +1,8 @@
+EVALUATE
+SUMMARIZECOLUMNS (
+    'Date'[Month Number], 'Date'[Month],
+    TREATAS ( { {{YEAR}} }, 'Date'[Year] ),
+    "net_sales", [Net Sales],
+    "net_sales_py", [Net Sales PY]
+)
+ORDER BY 'Date'[Month Number]

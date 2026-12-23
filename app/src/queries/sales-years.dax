@@ -1,0 +1,3 @@
+EVALUATE
+SUMMARIZECOLUMNS ( 'Date'[Year], "net_sales", [Net Sales] )
+ORDER BY 'Date'[Year]

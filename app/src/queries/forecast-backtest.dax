@@ -1,0 +1,8 @@
+EVALUATE
+SUMMARIZECOLUMNS (
+    'Forecast Backtest'[Week],
+    "actual", [Backtest Actual],
+    "lightgbm", [Backtest LightGBM],
+    "seasonal_naive", [Backtest Seasonal Naive]
+)
+ORDER BY 'Forecast Backtest'[Week]

@@ -1,0 +1,7 @@
+EVALUATE
+ROW (
+    "members", [Loyalty Members],
+    "golden", [Golden Customers from Sign-ups],
+    "share_2024", CALCULATE ( [Loyalty Member Sales %], 'Date'[Year] = 2024 ),
+    "member_sales_2024", CALCULATE ( [Member Net Sales], 'Date'[Year] = 2024 )
+)

@@ -339,6 +339,15 @@ on the dark surface:
 | ![Sales](docs/images/powerbi-sales.png) | ![Loyalty](docs/images/powerbi-loyalty.png) |
 | ![Reviews](docs/images/powerbi-reviews.png) | ![Forecast](docs/images/powerbi-forecast.png) |
 
+**Fabric App.** Besides the report, [`app/`](app) is a Fabric App (Rayfin, React, Tailwind) built from Microsoft's
+Analytics template: a one-page showcase in the same type and colors as the report, where every number is a live
+DAX query against the Direct Lake model (13 queries in `app/src/queries`, each run through the same SDK the app uses
+before it went in). It is deployed with `rayfin up` as an AppBackend item in the same workspace, light and dark.
+
+| | |
+|---|---|
+| ![Fabric App overview](docs/images/fabric-app-overview.png) | ![Fabric App reviews, dark](docs/images/fabric-app-reviews-dark.png) |
+
 **Deployment.** `fabric/bootstrap.py` creates the workspace and the connection (the only pieces with environment
 facts and a secret). `fabric/deploy.py` publishes everything else from `fabric/workspace` with fabric-cicd, in stages,
 filling placeholders from the workspace so no tenant id lives in Git. `pl_weekly_forecast` runs the notebook; the
@@ -377,6 +386,7 @@ dbt/
 fabric/
   bootstrap.py, deploy.py, report_builder.py
   workspace/            mirrored database, lakehouse, notebook, pipeline, semantic model, report (Git format)
+app/                    Fabric App (Rayfin): live DAX showcase over the Direct Lake model
 evals/                  committed metrics and baselines
 tests/                  pytest (generators, loader, evaluation, gate, forecast)
 ```
@@ -410,6 +420,10 @@ scripts/snow.sh sql -f snowflake/setup/03_fabric_mirror.sql -D "mirror_public_ke
 python fabric/bootstrap.py
 python fabric/deploy.py
 python fabric/run_notebook.py
+
+# Fabric App: register the model (see app/fabric.example.yaml), then deploy
+cd app && npm install && npx rayfin login --tenant <tenant-id>
+npx rayfin up --workspace-id <workspace-id> --item-name "Retail AI Lakehouse App"
 ```
 
 ## Data credit

@@ -1,0 +1,8 @@
+EVALUATE
+SUMMARIZECOLUMNS (
+    'Date'[Month Number], 'Date'[Month],
+    TREATAS ( { 2024 }, 'Date'[Year] ),
+    "member_share", [Loyalty Member Sales %],
+    "member_sales", [Member Net Sales]
+)
+ORDER BY 'Date'[Month Number]

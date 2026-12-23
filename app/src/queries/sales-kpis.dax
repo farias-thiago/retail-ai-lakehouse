@@ -1,0 +1,10 @@
+EVALUATE
+CALCULATETABLE (
+    ROW (
+        "net_sales", [Net Sales], "net_sales_py", [Net Sales PY],
+        "orders", [Orders], "orders_py", [Orders PY],
+        "margin", [Gross Margin %], "margin_py", [Gross Margin % PY],
+        "aov", [Avg Order Value], "aov_py", [Avg Order Value PY]
+    ),
+    'Date'[Year] = {{YEAR}}
+)

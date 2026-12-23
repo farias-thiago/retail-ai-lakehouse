@@ -1,0 +1,10 @@
+# Copy to fabric.yaml, or create it with:
+#   node node_modules/@microsoft/fabric-app-data-cli/dist/index.js add semanticModel retail \
+#     --from-url "https://app.powerbi.com/groups/<workspace-id>/datasets/<semantic-model-id>/details"
+activeProfile: default
+profiles:
+  default:
+    semanticModels:
+      retail:
+        workspaceId: <workspace-id>
+        itemId: <semantic-model-id>

@@ -1,0 +1,12 @@
+EVALUATE
+ROW (
+    "net_sales", [Net Sales],
+    "orders", [Orders],
+    "customers", [Customers],
+    "members", [Loyalty Members],
+    "golden", [Golden Customers from Sign-ups],
+    "reviews", [Review Count],
+    "product_match", [Product Match %],
+    "wape_lgbm", [WAPE LightGBM],
+    "wape_sn", [WAPE Seasonal Naive]
+)

@@ -1,0 +1,3 @@
+EVALUATE
+SUMMARIZECOLUMNS ( Product[Category], TREATAS ( { {{YEAR}} }, 'Date'[Year] ), "net_sales", [Net Sales] )
+ORDER BY [net_sales] DESC

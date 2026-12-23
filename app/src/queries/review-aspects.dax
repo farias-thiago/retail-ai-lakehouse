@@ -1,0 +1,7 @@
+EVALUATE
+SUMMARIZECOLUMNS (
+    'Review Aspects'[Aspect],
+    "positive", [Positive Mentions],
+    "negative", [Negative Mentions],
+    "net", [Net Sentiment]
+)

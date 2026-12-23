@@ -1,0 +1,201 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Bridged tokens — kept in `@theme static` so the CSS vars are always
+   emitted, not tree-shaken when no Tailwind utility consumes them.
+   Required because <VegaVisual> and <DataGrid> read these at runtime via
+   `useCssTheme()` and project them into a JS theme object (Vega's SVG output
+   cannot resolve `var()` references). */
+@theme static {
+  --color-brand: #8b5cf6; /* bar/area fills, button-like brand surfaces */
+  --color-brand-foreground: #7c3aed; /* line/point marks, branded text & emphasis */
+  --color-hover: #f6f6f7; /* row/cell hover surface in DataGrid + visuals */
+
+  /* One color per meaning, the same as the Power BI report (validated for color-vision deficiency, all pairs,
+     on #ffffff and #16161a): money, volume/counts, rates/scores, negative/error, baseline, actual. */
+  --color-money: #8b5cf6;
+  --color-volume: #0891b2;
+  --color-rate: #d97706;
+  --color-negative: #db2777;
+  --color-baseline: #a1a1aa;
+  --color-actual: #111113;
+}
+
+@theme {
+  /* Color tokens — light theme
+     Usage: bg-*, text-*, border-* (e.g. bg-primary text-primary-foreground)
+     Each token has a -foreground pair for text on that surface. */
+  --color-background: #ffffff; /* page background */
+  --color-foreground: #111113; /* default text */
+
+  --color-card: #f6f6f7; /* card surfaces */
+  --color-card-foreground: #111113;
+
+  --color-popover: #ffffff; /* popover/dropdown surfaces */
+  --color-popover-foreground: #242424;
+
+  --color-primary: #111113; /* primary actions & buttons */
+  --color-primary-foreground: #ffffff;
+
+  --color-secondary: #fafafa; /* secondary actions */
+  --color-secondary-foreground: #242424;
+
+  --color-muted: #f6f6f7; /* subtle backgrounds */
+  --color-muted-foreground: #5b5b63; /* subdued text */
+
+  --color-accent: #f5f5f5; /* accent highlights */
+  --color-accent-foreground: #242424;
+
+  --color-destructive: #c50f1f; /* errors & destructive actions */
+  --color-destructive-foreground: #ffffff;
+
+  --color-border: #e7e7ea; /* default border */
+  --color-input: #e0e0e0; /* input field borders */
+  --color-ring: #2563eb; /* focus rings */
+
+  --radius-none: 0;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 12px;
+  --radius-3xl: 16px;
+  --radius-4xl: 24px;
+  --radius-5xl: 32px;
+  --radius-6xl: 40px;
+  --radius-full: 9999px;
+  --radius: 6px;
+
+  /* Spacing — 4px baseline grid 
+      Usage: p-*, m-*, gap-* (e.g. p-l gap-m) */
+  --spacing-none: 0;
+  --spacing-xxs: 2px;
+  --spacing-xs: 4px;
+  --spacing-s-nudge: 6px;
+  --spacing-s: 8px;
+  --spacing-m-nudge: 10px;
+  --spacing-m: 12px;
+  --spacing-l: 16px;
+  --spacing-xl: 20px;
+  --spacing-xxl: 24px;
+  --spacing-xxxl: 32px;
+
+  /* Font Sizes — 100-based scale 
+     Usage: text-* (e.g. text-300, text-hero-900) */
+  --text-100: 10px;
+  --text-200: 12px;
+  --text-300: 14px;
+  --text-400: 16px;
+  --text-500: 20px;
+  --text-600: 24px;
+  --text-hero-700: 28px;
+  --text-hero-800: 32px;
+  --text-hero-900: 40px;
+  --text-hero-1000: 68px;
+
+  /* Line Heights — paired with font sizes
+     Usage: leading-* (e.g. leading-300) */
+  --leading-100: 14px;
+  --leading-200: 16px;
+  --leading-300: 20px;
+  --leading-400: 22px;
+  --leading-500: 28px;
+  --leading-600: 32px;
+  --leading-hero-700: 36px;
+  --leading-hero-800: 40px;
+  --leading-hero-900: 52px;
+  --leading-hero-1000: 92px;
+
+  /* Font Weights
+     Usage: font-* (e.g. font-semibold) */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Font Families
+     Usage: font-* (e.g. font-heading, font-base) */
+  /* Same type as thiagofarias.dev: Inter for text, Geist Mono for labels and numbers. Sans-serif only. */
+  --font-heading: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-monospace: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-numeric: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Icon Sizes — 100-based scale
+     Usage: icon-size-* custom utility (e.g. icon-size-200) */
+  --icon-size-100: 12px;
+  --icon-size-200: 16px;
+  --icon-size-300: 20px;
+  --icon-size-400: 24px;
+  --icon-size-500: 28px;
+  --icon-size-600: 32px;
+  --icon-size-700: 48px;
+}
+
+@utility icon-size-* {
+  width: --value(--icon-size-*);
+  height: --value(--icon-size-*);
+}
+
+@layer base {
+  .dark {
+    /* Color tokens — dark theme */
+    --color-background: #0b0b0d;
+    --color-foreground: #f2f2f4;
+
+    --color-card: #16161a;
+    --color-card-foreground: #f2f2f4;
+
+    --color-popover: #16161a;
+    --color-popover-foreground: #ffffff;
+
+    --color-primary: #f2f2f4;
+    --color-primary-foreground: #0b0b0d;
+
+    --color-secondary: #1f1f1f;
+    --color-secondary-foreground: #ffffff;
+
+    --color-muted: #16161a;
+    --color-muted-foreground: #a1a1aa;
+
+    --color-accent: #26262c;
+    --color-accent-foreground: #ffffff;
+
+    --color-destructive: #c50f1f;
+    --color-destructive-foreground: #ffffff;
+
+    --color-border: #26262c;
+    --color-input: #26262c;
+    --color-ring: #7aa2ff;
+
+    --color-brand: #8b5cf6;
+    --color-brand-foreground: #a78bfa;
+    --color-hover: #1d1d22;
+    --color-baseline: #5b5b66;
+    --color-actual: #f2f2f4;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased font-base;
+  }
+
+  select,
+  input,
+  textarea,
+  button {
+    font-family: inherit;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}

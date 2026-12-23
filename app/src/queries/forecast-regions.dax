@@ -1,0 +1,6 @@
+EVALUATE
+SUMMARIZECOLUMNS (
+    'Forecast Backtest'[Region],
+    "lightgbm", [WAPE LightGBM],
+    "seasonal_naive", [WAPE Seasonal Naive]
+)

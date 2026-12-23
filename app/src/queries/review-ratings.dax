@@ -1,0 +1,3 @@
+EVALUATE
+SUMMARIZECOLUMNS ( Reviews[Rating], "reviews", [Review Count] )
+ORDER BY Reviews[Rating]

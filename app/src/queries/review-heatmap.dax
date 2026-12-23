@@ -1,0 +1,2 @@
+EVALUATE
+SUMMARIZECOLUMNS ( 'Review Aspects'[Aspect], Reviews[Language], "net", [Net Sentiment] )

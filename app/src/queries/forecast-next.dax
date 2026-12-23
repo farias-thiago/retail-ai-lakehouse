@@ -1,0 +1,7 @@
+EVALUATE
+SUMMARIZECOLUMNS (
+    'Demand Forecast'[Week],
+    "forecast", [Forecast Units Next 8 Weeks],
+    "last_year", [Same Weeks Last Year]
+)
+ORDER BY 'Demand Forecast'[Week]
