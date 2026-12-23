@@ -1,5 +1,12 @@
 table 'Demand Forecast'
 
+	measure 'Forecast Window Label' = FORMAT(MIN('Demand Forecast'[Week]), "mmm d") & " – " & FORMAT(MAX('Demand Forecast'[Week]) + 6, "mmm d, yyyy")
+
+	measure 'Forecast YoY %' = DIVIDE([Forecast Units Next 8 Weeks] - [Same Weeks Last Year], [Same Weeks Last Year])
+		formatString: 0.0%
+
+	measure 'Forecast YoY Text' = VAR x = [Forecast YoY %] RETURN IF(ISBLANK(x), "—", FORMAT(x, "↑ 0.0%;↓ 0.0%;0.0%"))
+
 	measure 'Same Weeks Last Year' = SUM('Demand Forecast'[Seasonal Naive Units])
 		formatString: #,0
 

@@ -1,11 +1,15 @@
 """Generate the Power BI report (PBIR format) in fabric/workspace/Retail Lakehouse.Report.
 
-The report is code. Each page is declared once (KPI tiles, panels, slicers) and that declaration drives both:
-  - the page background: HTML rendered to a 2x PNG (navigation rail, header, gradient KPI tiles, rounded panels with
-    their titles), the usual technique for designed Power BI reports;
+The report is code. Each page is declared once (KPI cards, panels, slicers) and that declaration drives both:
+  - the page background: HTML rendered to a 2x PNG (sidebar with labeled navigation, header with breadcrumb, KPI
+    card frames, panel frames and titles), the usual technique for designed Power BI reports;
   - the visuals placed on top of it, transparent, styled by a dark custom theme (RetailDark.json).
-Series colors come from a palette validated for color-vision deficiency and contrast on the dark surface
-(purple, cyan, pink, amber, green); prior-year and baseline series use a neutral lavender gray.
+
+Design ("analytics workspace"): one data color (blue), prior year and baselines in gray, green and red only for
+good and bad. KPI cards show the value, its context, a monthly sparkline, and two comparisons: YoY (same dates one
+year earlier) and QoQ (the last quarter in the selection against the one before, over the same number of days).
+Positive vs negative review mentions use blue vs red, not green vs red, which deuteranopes cannot tell apart
+(scripts/validate_palette.js: blue/red passes on both surfaces, green/red fails).
 
     python fabric/report_builder.py              # writes the PBIR files and renders the backgrounds
     python fabric/report_builder.py --no-render  # PBIR only (keeps the committed PNGs)
@@ -20,42 +24,26 @@ from pathlib import Path
 
 OUT = Path(__file__).parent / "workspace" / "Retail Lakehouse.Report"
 SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition"
-W, H = 1280, 720
 VERSION_AT_IMPORT = {"visual": "2.0.0", "report": "3.0.0", "page": "2.0.0"}
+W = 1280
+SIDEBAR, HEADER = 200, 58
+CX, CW = 220, 1040  # content column
+GAP = 16
 
-# Surfaces and inks (dark).
-BG = "#0B0E1A"
-PANEL = "#141830"
-PANEL_LINE = "#252B4D"
-INK = "#EEF0FA"
-INK_DIM = "#A3A9CC"
-INK_FAINT = "#6E7499"
-GRID = "#262C4A"
-# Categorical series, in fixed order (validated: scripts/validate_palette.js --mode dark --surface #151933).
-# One color per meaning, the same on every page (validated all-pairs: --pairs all, dark surface #141830):
-#   purple = money · cyan = volume and counts (incl. positive mentions, forecast units) · amber = rates and scores
-#   pink = negative and error · lavender gray = baseline (prior year, seasonal naive) · white = actual values
-PURPLE, CYAN, AMBER, PINK = "#8B5CF6", "#0891B2", "#D97706", "#DB2777"
-MONEY, VOLUME, RATE, NEGATIVE = PURPLE, CYAN, AMBER, PINK
-NEUTRAL = "#5B6189"  # prior year, baselines
-ACTUAL = "#E2E5F5"  # observed values
-# Power BI web font lists (a bare "Segoe UI Semibold" falls back to a serif font off Windows).
+# Surfaces and inks.
+BG, SIDE, PANEL, LINE = "#101214", "#141619", "#191c20", "#2b3037"
+INK, MUTED, TRACK = "#e8eaed", "#a0aab7", "#252a31"
+# Data colors: one data hue, a gray for comparisons, red for negative; green and red for good and bad deltas.
+BLUE, GRAY, RED, GOOD, BAD = "#648ceb", "#687382", "#e16b73", "#36b58a", "#e16b73"
+ACTUAL = "#e8eaed"
+FONT = "'Segoe UI', wf_segoe-ui_normal, helvetica, arial, sans-serif"
 FONT_SEMIBOLD = "'Segoe UI Semibold', wf_segoe-ui_semibold, helvetica, arial, sans-serif"
-# KPI tile gradients (decorative, not data encoding).
-TILE = {
-    "money": ("#5B21B6", "#8B5CF6"),
-    "volume": ("#0E5F78", "#0891B2"),
-    "rate": ("#92400E", "#D97706"),
-    "negative": ("#9D174D", "#DB2777"),
-    "baseline": ("#2E3356", "#5B6189"),
-}
 
-# Navigation rail: one entry per page, in order.
 NAV = [
     ("sales", "Sales", "bars"),
-    ("loyalty", "Customers", "users"),
-    ("reviews", "Reviews", "chat"),
-    ("forecast", "Forecast", "trend"),
+    ("loyalty", "Customers & loyalty", "users"),
+    ("reviews", "Review intelligence", "chat"),
+    ("forecast", "Demand forecast", "trend"),
 ]
 
 # ── PBIR expression helpers ──────────────────────────────────────────────────────────────────────────────────────
@@ -107,21 +95,41 @@ def in_filter(name: str, entity: str, prop: str, values: list, negate: bool = Fa
     }
 
 
+def sign_color(field: dict, up_is_good: bool = True) -> dict:
+    """Green when the change goes the good way, red when it goes the bad way, muted when there is none."""
+    good, bad = (GOOD, BAD) if up_is_good else (BAD, GOOD)
+
+    def case(kind: int, value: str) -> dict:
+        return {
+            "Condition": {"Comparison": {"ComparisonKind": kind, "Left": field, "Right": {"Literal": {"Value": "0D"}}}},
+            "Value": {"Literal": {"Value": f"'{value}'"}},
+        }
+
+    return {
+        "solid": {
+            "color": {
+                "expr": {
+                    "Conditional": {
+                        "Cases": [case(1, good), case(3, bad)],
+                        "DefaultValue": {"Literal": {"Value": f"'{MUTED}'"}},
+                    }
+                }
+            }
+        }
+    }
+
+
 # ── visuals ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 _seq = {"n": 0}
 
 
-def _name(prefix: str) -> str:
-    _seq["n"] += 1
-    return f"{prefix}{_seq['n']:02d}"
-
-
 def container(prefix: str, pos: tuple, visual: dict, filters: list | None = None) -> dict:
+    _seq["n"] += 1
     x, y, w, h = pos
     v = {
         "$schema": f"{SCHEMA}/visualContainer/2.0.0/schema.json",
-        "name": _name(prefix),
+        "name": f"{prefix}{_seq['n']:03d}",
         "position": {"x": x, "y": y, "z": 1000, "width": w, "height": h},
         "visual": visual,
     }
@@ -134,35 +142,30 @@ def chart(
     kind: str,
     roles: dict,
     *,
-    series_colors: dict | None = None,
+    colors: list[tuple[dict, str]] | None = None,
     labels: bool = False,
     sort=None,
     legend: bool | None = None,
-    extra: dict | None = None,
     millions: bool = False,
+    extra: dict | None = None,
 ) -> dict:
     query = {"queryState": {r: {"projections": [projection(f) for f in fs]} for r, fs in roles.items()}}
     if sort:
-        field, direction = sort
-        query["sortDefinition"] = {"sort": [{"field": field, "direction": direction}]}
+        query["sortDefinition"] = {"sort": [{"field": sort[0], "direction": sort[1]}]}
     objects: dict = {}
-    if series_colors:
-        objects["dataPoint"] = [
-            {"properties": {"fill": color(c)}, "selector": {"metadata": ref(f)}} for f, c in series_colors
-        ]
-        if len(series_colors) == 1:
-            # Single series: also set the visual's default color (what Power BI writes when the color is picked in
-            # the UI); the per-series selector alone is not applied to every single-series chart.
-            objects["dataPoint"].insert(0, {"properties": {"defaultColor": color(series_colors[0][1])}})
+    if colors:
+        objects["dataPoint"] = [{"properties": {"fill": color(c)}, "selector": {"metadata": ref(f)}} for f, c in colors]
+        if len(colors) == 1:
+            objects["dataPoint"].insert(0, {"properties": {"defaultColor": color(colors[0][1])}})
     if labels:
-        props = {"show": lit(True), "color": color(INK_DIM), "fontSize": lit(8)}
+        props = {"show": lit(True), "color": color(MUTED), "fontSize": lit(9)}
         if millions:
             props |= {"labelDisplayUnits": lit(1000000), "labelPrecision": lit(1)}
         objects["labels"] = [{"properties": props}]
     if millions:
         objects["valueAxis"] = [{"properties": {"labelDisplayUnits": lit(1000000)}}]
     if kind in ("clusteredBarChart", "barChart"):
-        objects["categoryAxis"] = [{"properties": {"maxMarginFactor": lit(45)}}]
+        objects["categoryAxis"] = [{"properties": {"maxMarginFactor": lit(42)}}]
     if legend is not None:
         objects["legend"] = [{"properties": {"show": lit(legend), "position": lit("TopRight")}}]
     if extra:
@@ -173,14 +176,44 @@ def chart(
     return v
 
 
-def card(field: dict, size: int, ink: str = "#FFFFFF") -> dict:
+def text_value(field: dict, size: int, ink: str | dict = INK, bold: bool = False) -> dict:
+    """A single value (classic card: no category label, transparent; it centers the value in its box)."""
+    fill = ink if isinstance(ink, dict) else color(ink)
     return {
         "visualType": "card",
         "query": {"queryState": {"Values": {"projections": [projection(field)]}}},
         "objects": {
-            "labels": [{"properties": {"color": color(ink), "fontSize": lit(size), "fontFamily": lit(FONT_SEMIBOLD)}}],
+            "labels": [
+                {
+                    "properties": {
+                        "color": fill,
+                        "fontSize": lit(size),
+                        "fontFamily": lit(FONT_SEMIBOLD if bold else FONT),
+                    }
+                }
+            ],
             "categoryLabels": [{"properties": {"show": lit(False)}}],
             "wordWrap": [{"properties": {"show": lit(True)}}],
+        },
+    }
+
+
+def sparkline(category: dict, value: dict) -> dict:
+    return {
+        "visualType": "lineChart",
+        "query": {
+            "queryState": {
+                "Category": {"projections": [projection(category)]},
+                "Y": {"projections": [projection(value)]},
+            }
+        },
+        "objects": {
+            # A sparkline must never scroll: the default 20 px per category overflows 12 months in a card.
+            "categoryAxis": [{"properties": {"show": lit(False), "minCategoryWidth": lit(4), "innerPadding": lit(0)}}],
+            "valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False)}}],
+            "legend": [{"properties": {"show": lit(False)}}],
+            "dataPoint": [{"properties": {"defaultColor": color(BLUE)}}],
+            "lineStyles": [{"properties": {"strokeWidth": lit(2)}}],
         },
     }
 
@@ -191,7 +224,7 @@ def slicer(field: dict) -> dict:
         "query": {"queryState": {"Values": {"projections": [projection(field)]}}},
         "objects": {
             "data": [{"properties": {"mode": lit("Dropdown")}}],
-            "header": [{"properties": {"show": lit(True), "fontColor": color(INK_DIM), "textSize": lit(8)}}],
+            "header": [{"properties": {"show": lit(True), "fontColor": color(MUTED), "textSize": lit(8)}}],
             "items": [{"properties": {"fontColor": color(INK), "background": color(PANEL), "textSize": lit(9)}}],
         },
     }
@@ -213,113 +246,177 @@ def nav_button(page: str) -> dict:
     }
 
 
-def heat_rule(field: dict, low: str, mid: str, high: str) -> dict:
-    """Diverging background: low ← neutral 0 → high (sentiment)."""
+def heat_rule(field: dict) -> dict:
+    """Diverging background for sentiment: red below zero, gray at zero, blue above."""
     return {
-        "expr": {
-            "FillRule": {
-                "Input": field,
-                "FillRule": {
-                    "linearGradient3": {
-                        "min": {"color": {"Literal": {"Value": f"'{low}'"}}},
-                        "mid": {"color": {"Literal": {"Value": f"'{mid}'"}}, "value": {"Literal": {"Value": "0D"}}},
-                        "max": {"color": {"Literal": {"Value": f"'{high}'"}}},
-                        "nullColoringStrategy": {"strategy": {"Literal": {"Value": "'asZero'"}}},
+        "solid": {
+            "color": {
+                "expr": {
+                    "FillRule": {
+                        "Input": field,
+                        "FillRule": {
+                            "linearGradient3": {
+                                "min": {
+                                    "color": {"Literal": {"Value": f"'{RED}'"}},
+                                    "value": {"Literal": {"Value": "-0.5D"}},
+                                },
+                                "mid": {
+                                    "color": {"Literal": {"Value": "'#2a2f37'"}},
+                                    "value": {"Literal": {"Value": "0D"}},
+                                },
+                                "max": {
+                                    "color": {"Literal": {"Value": f"'{BLUE}'"}},
+                                    "value": {"Literal": {"Value": "0.5D"}},
+                                },
+                                "nullColoringStrategy": {"strategy": {"Literal": {"Value": "'asZero'"}}},
+                            }
+                        },
                     }
-                },
+                }
             }
         }
     }
 
 
 # ── pages ────────────────────────────────────────────────────────────────────────────────────────────────────────
-# Grid: rail 0-64, content 80-1268. Header 0-64. KPI row 76-166. Panels from 178.
 
-S = "Sales"
-
-
-def tiles(specs: list[tuple]) -> list[dict]:
-    """specs: (label, value field, sub field, gradient) -> tile geometry for the background and the visuals."""
-    n = len(specs)
-    w = (1188 - 12 * (n - 1)) // n
-    return [
-        {"label": lab, "value": val, "sub": sub, "grad": g, "pos": (80 + i * (w + 12), 76, w, 90)}
-        for i, (lab, val, sub, g) in enumerate(specs)
-    ]
+S, R, RA, FB, DF, CU = "Sales", "Reviews", "Review Aspects", "Forecast Backtest", "Demand Forecast", "Customer"
+YM = column("Date", "Year Month")
 
 
-def panel(title: str, pos: tuple, visual: dict, filters: list | None = None, note: str = "") -> dict:
-    return {"title": title, "pos": pos, "visual": visual, "filters": filters, "note": note}
+def kpi(
+    name: str,
+    value: dict,
+    context: dict,
+    spark: tuple | None,
+    yoy: tuple | None,
+    qoq: tuple | None,
+    yoy_label: str = "YoY · prior year",
+    up_is_good: bool = True,
+) -> dict:
+    """yoy/qoq: (text measure, numeric measure) or None when the comparison does not exist."""
+    return {
+        "name": name,
+        "value": value,
+        "context": context,
+        "spark": spark,
+        "yoy": yoy,
+        "qoq": qoq,
+        "yoy_label": yoy_label,
+        "up_is_good": up_is_good,
+    }
 
 
-MONTH = column("Date", "Month")
+def panel(title: str, visual: dict, *, wide: bool = False, h: int = 320, filters: list | None = None) -> dict:
+    return {"title": title, "visual": visual, "wide": wide, "h": h, "filters": filters}
+
+
+def m(entity: str, name: str) -> dict:
+    return measure(entity, name)
+
 
 PAGES = [
     {
         "name": "sales",
         "title": "Sales performance",
-        "subtitle": "Contoso order lines from Snowflake, mirrored to OneLake · each line on the customer, product and "
-        "store versions valid on its order date",
+        "subtitle": "Commercial performance · selected year · Contoso order lines on the customer, product and store "
+        "versions valid on each order date",
         "slicers": [
             (column("Date", "Year"), [2023]),
             (column("Store", "Store Country"), None),
             (column("Product", "Category"), None),
         ],
-        "tiles": tiles(
-            [
-                ("Net sales", measure(S, "Net Sales"), measure(S, "Net Sales vs PY"), "money"),
-                ("Gross margin", measure(S, "Gross Margin %"), measure(S, "Gross Margin vs PY"), "rate"),
-                ("Orders", measure(S, "Orders"), measure(S, "Orders vs PY"), "volume"),
-                ("Average order value", measure(S, "Avg Order Value"), measure(S, "Avg Order Value vs PY"), "money"),
-            ]
-        ),
+        "kpis": [
+            kpi(
+                "Net sales",
+                m(S, "Net Sales"),
+                m(S, "Year Label"),
+                (YM, m(S, "Net Sales")),
+                (m(S, "Net Sales YoY Text"), m(S, "Net Sales YoY %")),
+                (m(S, "Net Sales QoQ Text"), m(S, "Net Sales QoQ %")),
+            ),
+            kpi(
+                "Gross margin",
+                m(S, "Gross Margin %"),
+                m(S, "Year Label"),
+                (YM, m(S, "Gross Margin %")),
+                (m(S, "Margin YoY Text"), m(S, "Margin YoY Pts")),
+                (m(S, "Margin QoQ Text"), m(S, "Margin QoQ Pts")),
+            ),
+            kpi(
+                "Orders",
+                m(S, "Orders"),
+                m(S, "Year Label"),
+                (YM, m(S, "Orders")),
+                (m(S, "Orders YoY Text"), m(S, "Orders YoY %")),
+                (m(S, "Orders QoQ Text"), m(S, "Orders QoQ %")),
+            ),
+            kpi(
+                "Average order value",
+                m(S, "Avg Order Value"),
+                m(S, "Year Label"),
+                (YM, m(S, "Avg Order Value")),
+                (m(S, "AOV YoY Text"), m(S, "AOV YoY %")),
+                (m(S, "AOV QoQ Text"), m(S, "AOV QoQ %")),
+            ),
+        ],
         "panels": [
             panel(
-                "Net sales by month · selected year vs prior year",
-                (80, 178, 740, 262),
+                "Monthly net sales · selected year vs prior year",
                 chart(
                     "clusteredColumnChart",
-                    {"Category": [MONTH], "Y": [measure(S, "Net Sales"), measure(S, "Net Sales PY")]},
-                    series_colors=[(measure(S, "Net Sales"), MONEY), (measure(S, "Net Sales PY"), NEUTRAL)],
+                    {"Category": [column("Date", "Month")], "Y": [m(S, "Net Sales"), m(S, "Net Sales PY")]},
+                    colors=[(m(S, "Net Sales"), BLUE), (m(S, "Net Sales PY"), GRAY)],
                     legend=True,
                     millions=True,
                 ),
+                wide=True,
+                h=300,
             ),
             panel(
                 "Net sales by category",
-                (832, 178, 436, 262),
                 chart(
                     "clusteredBarChart",
-                    {"Category": [column("Product", "Category")], "Y": [measure(S, "Net Sales")]},
-                    series_colors=[(measure(S, "Net Sales"), MONEY)],
+                    {"Category": [column("Product", "Category")], "Y": [m(S, "Net Sales")]},
+                    colors=[(m(S, "Net Sales"), BLUE)],
                     labels=True,
                     millions=True,
-                    sort=(measure(S, "Net Sales"), "Descending"),
+                    sort=(m(S, "Net Sales"), "Descending"),
+                ),
+            ),
+            panel(
+                "Net sales by store country",
+                chart(
+                    "clusteredBarChart",
+                    {"Category": [column("Store", "Store Country")], "Y": [m(S, "Net Sales")]},
+                    colors=[(m(S, "Net Sales"), BLUE)],
+                    labels=True,
+                    millions=True,
+                    sort=(m(S, "Net Sales"), "Descending"),
                 ),
             ),
             panel(
                 "Top products",
-                (80, 452, 740, 256),
                 chart(
                     "tableEx",
                     {
                         "Values": [
                             column("Product", "Product"),
                             column("Product", "Category"),
-                            measure(S, "Net Sales"),
-                            measure(S, "Units"),
-                            measure(S, "Gross Margin %"),
+                            m(S, "Net Sales"),
+                            m(S, "Units"),
+                            m(S, "Gross Margin %"),
                         ]
                     },
-                    sort=(measure(S, "Net Sales"), "Descending"),
+                    sort=(m(S, "Net Sales"), "Descending"),
                     extra={
                         "columnFormatting": [
                             {
                                 "properties": {
                                     "dataBars": {
-                                        "positiveColor": color(MONEY),
-                                        "negativeColor": color(NEGATIVE),
-                                        "axisColor": color(INK_FAINT),
+                                        "positiveColor": color(BLUE),
+                                        "negativeColor": color(RED),
+                                        "axisColor": color(MUTED),
                                         "reverseDirection": lit(False),
                                         "hideText": lit(False),
                                     }
@@ -329,169 +426,163 @@ PAGES = [
                         ]
                     },
                 ),
-            ),
-            panel(
-                "Net sales by store country",
-                (832, 452, 436, 256),
-                chart(
-                    "clusteredBarChart",
-                    {"Category": [column("Store", "Store Country")], "Y": [measure(S, "Net Sales")]},
-                    series_colors=[(measure(S, "Net Sales"), MONEY)],
-                    labels=True,
-                    millions=True,
-                    sort=(measure(S, "Net Sales"), "Descending"),
-                ),
+                wide=True,
+                h=330,
             ),
         ],
     },
     {
         "name": "loyalty",
         "title": "Customers & loyalty",
-        "subtitle": "2024 · loyalty sign-ups resolved to customers with Snowflake Cortex (embeddings + LLM judge); "
+        "subtitle": "Customer intelligence · 2024 · loyalty sign-ups resolved to customers with Snowflake Cortex; "
         "enrollment is a tracked change in the customer SCD2",
         "page_filters": [in_filter("year_2024", "Date", "Year", ["2024L"])],
         "slicers": [(column("Store", "Store Country"), None)],
-        "tiles": tiles(
-            [
-                (
-                    "Loyalty members",
-                    measure("Customer", "Loyalty Members"),
-                    measure("Customer", "Members Label"),
-                    "volume",
-                ),
-                (
-                    "Member share of sales",
-                    measure(S, "Loyalty Member Sales %"),
-                    measure(S, "Member Share Label"),
-                    "rate",
-                ),
-                ("Member net sales", measure(S, "Member Net Sales"), measure(S, "Member Net Sales Label"), "money"),
-                ("Customers who bought", measure(S, "Customers"), measure(S, "Customers vs PY"), "volume"),
-            ]
-        ),
+        "kpis": [
+            kpi(
+                "Member share of sales",
+                m(S, "Loyalty Member Sales %"),
+                m(S, "Member Share Label"),
+                (YM, m(S, "Loyalty Member Sales %")),
+                None,
+                (m(S, "Member Share QoQ Text"), m(S, "Member Share QoQ Pts")),
+            ),
+            kpi("Loyalty members", m(CU, "Loyalty Members"), m(CU, "Members Label"), None, None, None),
+            kpi(
+                "Member net sales",
+                m(S, "Member Net Sales"),
+                m(S, "Member Net Sales Label"),
+                (YM, m(S, "Member Net Sales")),
+                None,
+                (m(S, "Member Sales QoQ Text"), m(S, "Member Sales QoQ %")),
+            ),
+            kpi(
+                "Customers who bought",
+                m(S, "Customers"),
+                m(S, "Year Label"),
+                (YM, m(S, "Customers")),
+                (m(S, "Customers YoY Text"), m(S, "Customers YoY %")),
+                (m(S, "Customers QoQ Text"), m(S, "Customers QoQ %")),
+            ),
+        ],
         "panels": [
             panel(
-                "Member share of net sales by month (membership on the order date)",
-                (80, 178, 740, 262),
+                "Member share of net sales by month · membership on the order date",
                 chart(
                     "clusteredColumnChart",
-                    {"Category": [MONTH], "Y": [measure(S, "Loyalty Member Sales %")]},
-                    series_colors=[(measure(S, "Loyalty Member Sales %"), RATE)],
+                    {"Category": [column("Date", "Month")], "Y": [m(S, "Loyalty Member Sales %")]},
+                    colors=[(m(S, "Loyalty Member Sales %"), BLUE)],
                     labels=True,
                 ),
+                wide=True,
+                h=300,
             ),
             panel(
                 "Customers by continent",
-                (832, 178, 436, 262),
                 chart(
                     "clusteredBarChart",
-                    {"Category": [column("Customer", "Continent")], "Y": [measure(S, "Customers")]},
-                    series_colors=[(measure(S, "Customers"), VOLUME)],
+                    {"Category": [column(CU, "Continent")], "Y": [m(S, "Customers")]},
+                    colors=[(m(S, "Customers"), BLUE)],
                     labels=True,
-                    sort=(measure(S, "Customers"), "Descending"),
+                    sort=(m(S, "Customers"), "Descending"),
                 ),
-                filters=[in_filter("no_blank_continent", "Customer", "Continent", [], negate=True, null=True)],
+                filters=[in_filter("no_blank_continent", CU, "Continent", [], negate=True, null=True)],
             ),
             panel(
                 "Customers by age band",
-                (80, 452, 360, 256),
                 chart(
                     "clusteredColumnChart",
-                    {"Category": [column("Customer", "Age Band")], "Y": [measure(S, "Customers")]},
-                    series_colors=[(measure(S, "Customers"), VOLUME)],
+                    {"Category": [column(CU, "Age Band")], "Y": [m(S, "Customers")]},
+                    colors=[(m(S, "Customers"), BLUE)],
                     labels=True,
-                ),
-            ),
-            panel(
-                "What opened each customer version",
-                (452, 452, 368, 256),
-                chart(
-                    "tableEx",
-                    {"Values": [column("Customer", "Change Source"), measure("Customer", "Customer Versions")]},
-                    sort=(measure("Customer", "Customer Versions"), "Descending"),
                 ),
             ),
             panel(
                 "Member sales by customer country",
-                (832, 452, 436, 256),
                 chart(
                     "clusteredBarChart",
-                    {"Category": [column("Customer", "Country")], "Y": [measure(S, "Member Net Sales")]},
-                    series_colors=[(measure(S, "Member Net Sales"), MONEY)],
+                    {"Category": [column(CU, "Country")], "Y": [m(S, "Member Net Sales")]},
+                    colors=[(m(S, "Member Net Sales"), BLUE)],
                     labels=True,
                     millions=True,
-                    sort=(measure(S, "Member Net Sales"), "Descending"),
+                    sort=(m(S, "Member Net Sales"), "Descending"),
                 ),
-                filters=[in_filter("no_blank_country", "Customer", "Country", [], negate=True, null=True)],
+                filters=[in_filter("no_blank_country", CU, "Country", [], negate=True, null=True)],
+            ),
+            panel(
+                "Customer versions by change source",
+                chart(
+                    "tableEx",
+                    {"Values": [column(CU, "Change Source"), m(CU, "Customer Versions")]},
+                    sort=(m(CU, "Customer Versions"), "Descending"),
+                ),
             ),
         ],
     },
     {
         "name": "reviews",
         "title": "Review intelligence",
-        "subtitle": "Reviews in English, Spanish, French and German · aspects and sentiment extracted by an LLM, "
-        "kept only when the evidence is in the text",
-        "slicers": [(column("Reviews", "Language"), None)],
-        "tiles": tiles(
-            [
-                ("Reviews", measure("Reviews", "Review Count"), measure("Reviews", "Reviews Label"), "volume"),
-                ("Average rating", measure("Reviews", "Avg Rating"), measure("Reviews", "Rating Label"), "rate"),
-                (
-                    "Negative mentions",
-                    measure("Review Aspects", "Negative Mentions"),
-                    measure("Review Aspects", "Sentiment Label"),
-                    "negative",
-                ),
-                (
-                    "Tied to one product",
-                    measure("Reviews", "Product Match %"),
-                    measure("Reviews", "Match Label"),
-                    "rate",
-                ),
-            ]
-        ),
+        "subtitle": "Customer feedback · all languages · aspects and sentiment extracted by an LLM, kept only when the "
+        "evidence is in the text",
+        "slicers": [(column(R, "Language"), None)],
+        "kpis": [
+            kpi(
+                "Average rating",
+                m(R, "Avg Rating"),
+                m(R, "Rating Label"),
+                (YM, m(R, "Avg Rating")),
+                None,
+                (m(R, "Rating QoQ Text"), m(R, "Rating QoQ %")),
+            ),
+            kpi(
+                "Negative mention share",
+                m(RA, "Negative Share"),
+                m(RA, "Sentiment Label"),
+                (YM, m(RA, "Negative Share")),
+                None,
+                (m(RA, "Negative Share QoQ Text"), m(RA, "Negative Share QoQ Pts")),
+                up_is_good=False,
+            ),
+            kpi(
+                "Reviews",
+                m(R, "Review Count"),
+                m(R, "Review Period Label"),
+                (YM, m(R, "Review Count")),
+                None,
+                (m(R, "Reviews QoQ Text"), m(R, "Reviews QoQ %")),
+            ),
+            kpi(
+                "Tied to one product",
+                m(R, "Product Match %"),
+                m(R, "Match Label"),
+                (YM, m(R, "Product Match %")),
+                None,
+                (m(R, "Match QoQ Text"), m(R, "Match QoQ Pts")),
+            ),
+        ],
         "panels": [
             panel(
                 "Aspect mentions · positive vs negative",
-                (80, 178, 560, 262),
                 chart(
                     "barChart",
-                    {
-                        "Category": [column("Review Aspects", "Aspect")],
-                        "Y": [
-                            measure("Review Aspects", "Positive Mentions"),
-                            measure("Review Aspects", "Negative Mentions"),
-                        ],
-                    },
-                    series_colors=[
-                        (measure("Review Aspects", "Positive Mentions"), VOLUME),
-                        (measure("Review Aspects", "Negative Mentions"), NEGATIVE),
-                    ],
+                    {"Category": [column(RA, "Aspect")], "Y": [m(RA, "Positive Mentions"), m(RA, "Negative Mentions")]},
+                    colors=[(m(RA, "Positive Mentions"), BLUE), (m(RA, "Negative Mentions"), RED)],
                     legend=True,
                 ),
             ),
             panel(
                 "Net sentiment · aspect × language",
-                (652, 178, 616, 262),
                 chart(
                     "pivotTable",
                     {
-                        "Rows": [column("Review Aspects", "Aspect")],
-                        "Columns": [column("Reviews", "Language")],
-                        "Values": [measure("Review Aspects", "Net Sentiment")],
+                        "Rows": [column(RA, "Aspect")],
+                        "Columns": [column(R, "Language")],
+                        "Values": [m(RA, "Net Sentiment")],
                     },
                     extra={
                         "values": [
                             {
-                                "properties": {
-                                    "backColor": {
-                                        "solid": {
-                                            "color": heat_rule(
-                                                measure("Review Aspects", "Net Sentiment"), NEGATIVE, "#2A2F4E", VOLUME
-                                            )
-                                        }
-                                    }
-                                },
+                                "properties": {"backColor": heat_rule(m(RA, "Net Sentiment"))},
                                 "selector": {
                                     "data": [{"dataViewWildcard": {"matchingOption": 1}}],
                                     "metadata": "Review Aspects.Net Sentiment",
@@ -503,128 +594,93 @@ PAGES = [
             ),
             panel(
                 "Rating distribution",
-                (80, 452, 400, 256),
                 chart(
                     "clusteredColumnChart",
-                    {"Category": [column("Reviews", "Rating")], "Y": [measure("Reviews", "Review Count")]},
-                    series_colors=[(measure("Reviews", "Review Count"), VOLUME)],
+                    {"Category": [column(R, "Rating")], "Y": [m(R, "Review Count")]},
+                    colors=[(m(R, "Review Count"), BLUE)],
                     labels=True,
-                ),
-            ),
-            panel(
-                "How each review was tied to an order line",
-                (492, 452, 388, 256),
-                chart(
-                    "clusteredBarChart",
-                    {"Category": [column("Reviews", "Match Method")], "Y": [measure("Reviews", "Review Count")]},
-                    series_colors=[(measure("Reviews", "Review Count"), VOLUME)],
-                    labels=True,
-                    sort=(measure("Reviews", "Review Count"), "Descending"),
                 ),
             ),
             panel(
                 "Negative mentions by product category",
-                (892, 452, 376, 256),
                 chart(
                     "clusteredBarChart",
-                    {
-                        "Category": [column("Product", "Category")],
-                        "Y": [measure("Review Aspects", "Negative Mentions")],
-                    },
-                    series_colors=[(measure("Review Aspects", "Negative Mentions"), NEGATIVE)],
+                    {"Category": [column("Product", "Category")], "Y": [m(RA, "Negative Mentions")]},
+                    colors=[(m(RA, "Negative Mentions"), RED)],
                     labels=True,
-                    sort=(measure("Review Aspects", "Negative Mentions"), "Descending"),
+                    sort=(m(RA, "Negative Mentions"), "Descending"),
                 ),
                 filters=[in_filter("no_blank_category", "Product", "Category", [], negate=True, null=True)],
+            ),
+            panel(
+                "Review linkage method · how each review was tied to an order line",
+                chart(
+                    "clusteredBarChart",
+                    {"Category": [column(R, "Match Method")], "Y": [m(R, "Review Count")]},
+                    colors=[(m(R, "Review Count"), BLUE)],
+                    labels=True,
+                    sort=(m(R, "Review Count"), "Descending"),
+                ),
+                wide=True,
+                h=280,
             ),
         ],
     },
     {
         "name": "forecast",
         "title": "Demand forecast",
-        "subtitle": "Weekly units per store region × category, eight weeks ahead · LightGBM against a seasonal naive "
-        "on a 26-week out-of-time holdout (Fabric notebook)",
+        "subtitle": "LightGBM · eight weeks ahead · 26-week out-of-time holdout · weekly units per store region × "
+        "category (Fabric notebook)",
         "slicers": [],
-        "tiles": tiles(
-            [
-                (
-                    "Forecast error · LightGBM",
-                    measure("Forecast Backtest", "WAPE LightGBM"),
-                    measure("Forecast Backtest", "Holdout Label"),
-                    "negative",
-                ),
-                (
-                    "Forecast error · seasonal naive",
-                    measure("Forecast Backtest", "WAPE Seasonal Naive"),
-                    measure("Forecast Backtest", "Naive Label"),
-                    "baseline",
-                ),
-                (
-                    "Error removed",
-                    measure("Forecast Backtest", "Error Reduction Pts"),
-                    measure("Forecast Backtest", "Error Reduction Label"),
-                    "rate",
-                ),
-                (
-                    "Units, next 8 weeks",
-                    measure("Demand Forecast", "Forecast Units Next 8 Weeks"),
-                    measure("Demand Forecast", "Forecast vs Last Year"),
-                    "volume",
-                ),
-            ]
-        ),
+        "kpis": [
+            kpi("Forecast error · LightGBM", m(FB, "WAPE LightGBM"), m(FB, "Holdout Label"), None, None, None),
+            kpi("Error removed", m(FB, "Error Reduction Pts"), m(FB, "Error Reduction Label"), None, None, None),
+            kpi("Seasonal naive error", m(FB, "WAPE Seasonal Naive"), m(FB, "Naive Label"), None, None, None),
+            kpi(
+                "Units, next 8 weeks",
+                m(DF, "Forecast Units Next 8 Weeks"),
+                m(DF, "Forecast Window Label"),
+                (column(DF, "Week"), m(DF, "Forecast Units Next 8 Weeks")),
+                (m(DF, "Forecast YoY Text"), m(DF, "Forecast YoY %")),
+                None,
+                yoy_label="YoY · same weeks",
+            ),
+        ],
         "panels": [
             panel(
-                "Holdout weeks · actual units vs eight-week-ahead forecasts",
-                (80, 178, 1188, 262),
+                "Holdout · actual units vs eight-week-ahead forecasts",
                 chart(
                     "lineChart",
                     {
-                        "Category": [column("Forecast Backtest", "Week")],
-                        "Y": [
-                            measure("Forecast Backtest", "Backtest Actual"),
-                            measure("Forecast Backtest", "Backtest LightGBM"),
-                            measure("Forecast Backtest", "Backtest Seasonal Naive"),
-                        ],
+                        "Category": [column(FB, "Week")],
+                        "Y": [m(FB, "Backtest Actual"), m(FB, "Backtest LightGBM"), m(FB, "Backtest Seasonal Naive")],
                     },
-                    series_colors=[
-                        (measure("Forecast Backtest", "Backtest Actual"), ACTUAL),
-                        (measure("Forecast Backtest", "Backtest LightGBM"), VOLUME),
-                        (measure("Forecast Backtest", "Backtest Seasonal Naive"), NEUTRAL),
+                    colors=[
+                        (m(FB, "Backtest Actual"), ACTUAL),
+                        (m(FB, "Backtest LightGBM"), BLUE),
+                        (m(FB, "Backtest Seasonal Naive"), GRAY),
                     ],
                     legend=True,
                 ),
+                wide=True,
+                h=320,
             ),
             panel(
                 "Forecast error by store region",
-                (80, 452, 560, 256),
                 chart(
                     "clusteredBarChart",
-                    {
-                        "Category": [column("Forecast Backtest", "Region")],
-                        "Y": [
-                            measure("Forecast Backtest", "WAPE LightGBM"),
-                            measure("Forecast Backtest", "WAPE Seasonal Naive"),
-                        ],
-                    },
-                    series_colors=[
-                        (measure("Forecast Backtest", "WAPE LightGBM"), NEGATIVE),
-                        (measure("Forecast Backtest", "WAPE Seasonal Naive"), NEUTRAL),
-                    ],
+                    {"Category": [column(FB, "Region")], "Y": [m(FB, "WAPE LightGBM"), m(FB, "WAPE Seasonal Naive")]},
+                    colors=[(m(FB, "WAPE LightGBM"), BLUE), (m(FB, "WAPE Seasonal Naive"), GRAY)],
                     labels=True,
                     legend=True,
                 ),
             ),
             panel(
-                "Forecast units, next eight weeks (all regions)",
-                (652, 452, 616, 256),
+                "Forecast units · next eight weeks",
                 chart(
-                    "columnChart",
-                    {
-                        "Category": [column("Demand Forecast", "Week")],
-                        "Y": [measure("Demand Forecast", "Forecast Units Next 8 Weeks")],
-                    },
-                    series_colors=[(measure("Demand Forecast", "Forecast Units Next 8 Weeks"), VOLUME)],
+                    "clusteredColumnChart",
+                    {"Category": [column(DF, "Week")], "Y": [m(DF, "Forecast Units Next 8 Weeks")]},
+                    colors=[(m(DF, "Forecast Units Next 8 Weeks"), BLUE)],
                     labels=True,
                 ),
             ),
@@ -632,31 +688,75 @@ PAGES = [
     },
 ]
 
+# ── layout ───────────────────────────────────────────────────────────────────────────────────────────────────────
+KPI_Y, KPI_H = 150, 252
+
+
+def kpi_box(i: int) -> tuple[int, int, int, int]:
+    w = (CW - 3 * GAP) // 4
+    return (CX + i * (w + GAP), KPI_Y, w, KPI_H)
+
+
+def layout_panels(panels: list[dict]) -> tuple[list[tuple[int, int, int, int]], int]:
+    """Wide panels take the full width, the others pair up in two columns; returns positions and page height."""
+    y = KPI_Y + KPI_H + 52
+    half = (CW - GAP) // 2
+    out, pending = [], None
+    for p in panels:
+        if p["wide"]:
+            if pending is not None:
+                y += pending + GAP
+                pending = None
+            out.append((CX, y, CW, p["h"]))
+            y += p["h"] + GAP
+        elif pending is None:
+            out.append((CX, y, half, p["h"]))
+            pending = p["h"]
+        else:
+            out.append((CX + half + GAP, y, half, p["h"]))
+            y += max(pending, p["h"]) + GAP
+            pending = None
+    if pending is not None:
+        y += pending + GAP
+    return out, y + 40
+
+
+def slicer_positions(page: dict) -> list[tuple[int, int, int, int]]:
+    n = len(page["slicers"])
+    w = 170
+    return [(1260 - (n - i) * w - (n - 1 - i) * 10, 4, w, 50) for i in range(n)]
+
+
+def nav_slot(i: int) -> tuple[int, int, int, int]:
+    return (12, 122 + i * 44, SIDEBAR - 24, 38)
+
+
 # ── theme ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
 def theme() -> dict:
     axis = {
-        "labelColor": {"solid": {"color": INK_DIM}},
-        "titleColor": {"solid": {"color": INK_FAINT}},
-        "fontSize": 8,
-        "gridlineColor": {"solid": {"color": GRID}},
-        "gridlineStyle": "dotted",
+        "labelColor": {"solid": {"color": MUTED}},
+        "titleColor": {"solid": {"color": MUTED}},
+        "fontSize": 9,
+        "gridlineColor": {"solid": {"color": LINE}},
+        "gridlineStyle": "solid",
+        "showAxisTitle": False,
     }
     return {
         "name": "RetailDark",
-        "dataColors": [MONEY, VOLUME, RATE, NEGATIVE, NEUTRAL],
+        "dataColors": [BLUE, GRAY, RED, GOOD, "#c9a45c"],
         "background": BG,
         "foreground": INK,
-        "tableAccent": "#4A5180",
-        "good": VOLUME,
-        "neutral": AMBER,
-        "bad": PINK,
+        "tableAccent": LINE,
+        "good": GOOD,
+        "neutral": MUTED,
+        "bad": BAD,
         "textClasses": {
             "callout": {"fontFace": "Segoe UI Semibold", "color": INK, "fontSize": 24},
             "title": {"fontFace": "Segoe UI Semibold", "color": INK, "fontSize": 11},
             "header": {"fontFace": "Segoe UI Semibold", "color": INK, "fontSize": 10},
-            "label": {"fontFace": "Segoe UI", "color": INK_DIM, "fontSize": 9},
+            "label": {"fontFace": "Segoe UI", "color": MUTED, "fontSize": 9},
         },
         "visualStyles": {
             "*": {
@@ -666,10 +766,10 @@ def theme() -> dict:
                     "dropShadow": [{"show": False}],
                     "visualHeader": [{"show": False}],
                     "title": [{"show": False}],
-                    "categoryAxis": [{**axis, "showAxisTitle": False}],
-                    "valueAxis": [{**axis, "showAxisTitle": False}],
-                    "legend": [{"labelColor": {"solid": {"color": INK_DIM}}, "fontSize": 8}],
-                    "labels": [{"color": {"solid": {"color": INK_DIM}}, "fontSize": 8}],
+                    "categoryAxis": [axis],
+                    "valueAxis": [axis],
+                    "legend": [{"labelColor": {"solid": {"color": MUTED}}, "fontSize": 9}],
+                    "labels": [{"color": {"solid": {"color": MUTED}}, "fontSize": 9}],
                 }
             },
             "tableEx": {
@@ -678,15 +778,15 @@ def theme() -> dict:
                         {
                             "gridVertical": False,
                             "gridHorizontal": True,
-                            "gridHorizontalColor": {"solid": {"color": GRID}},
-                            "rowPadding": 4,
+                            "gridHorizontalColor": {"solid": {"color": LINE}},
+                            "rowPadding": 6,
                         }
                     ],
                     "columnHeaders": [
                         {
-                            "fontColor": {"solid": {"color": INK_DIM}},
+                            "fontColor": {"solid": {"color": MUTED}},
                             "backColor": {"solid": {"color": PANEL}},
-                            "fontSize": 8,
+                            "fontSize": 9,
                         }
                     ],
                     "values": [
@@ -694,20 +794,20 @@ def theme() -> dict:
                             "fontColorPrimary": {"solid": {"color": INK}},
                             "backColorPrimary": {"solid": {"color": PANEL}},
                             "fontColorSecondary": {"solid": {"color": INK}},
-                            "backColorSecondary": {"solid": {"color": "#181D38"}},
-                            "fontSize": 9,
+                            "backColorSecondary": {"solid": {"color": PANEL}},
+                            "fontSize": 10,
                         }
                     ],
-                    "total": [{"fontColor": {"solid": {"color": INK}}, "backColor": {"solid": {"color": "#1C2244"}}}],
+                    "total": [{"fontColor": {"solid": {"color": INK}}, "backColor": {"solid": {"color": "#1f2328"}}}],
                 }
             },
             "pivotTable": {
                 "*": {
                     "grid": [
-                        {"gridVertical": False, "gridHorizontalColor": {"solid": {"color": GRID}}, "rowPadding": 6}
+                        {"gridVertical": False, "gridHorizontalColor": {"solid": {"color": LINE}}, "rowPadding": 8}
                     ],
                     "columnHeaders": [
-                        {"fontColor": {"solid": {"color": INK_DIM}}, "backColor": {"solid": {"color": PANEL}}}
+                        {"fontColor": {"solid": {"color": MUTED}}, "backColor": {"solid": {"color": PANEL}}}
                     ],
                     "rowHeaders": [{"fontColor": {"solid": {"color": INK}}, "backColor": {"solid": {"color": PANEL}}}],
                     "values": [
@@ -719,14 +819,14 @@ def theme() -> dict:
                         }
                     ],
                     "subTotals": [
-                        {"fontColor": {"solid": {"color": INK}}, "backColor": {"solid": {"color": "#1C2244"}}}
+                        {"fontColor": {"solid": {"color": INK}}, "backColor": {"solid": {"color": "#1f2328"}}}
                     ],
                 }
             },
             "slicer": {
                 "*": {
                     "background": [{"show": True, "color": {"solid": {"color": PANEL}}, "transparency": 0}],
-                    "border": [{"show": True, "color": {"solid": {"color": PANEL_LINE}}, "radius": 8}],
+                    "border": [{"show": True, "color": {"solid": {"color": LINE}}, "radius": 6}],
                 }
             },
             "page": {"*": {"outspace": [{"color": {"solid": {"color": BG}}}]}},
@@ -737,97 +837,94 @@ def theme() -> dict:
 # ── backgrounds ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 ICONS = {
-    "bars": '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
-    "users": '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/>'
-    '<path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.8 2.8 2.6 3.2 5.2"/>',
-    "chat": '<path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-5.6A8 8 0 1 1 21 12z"/>',
-    "trend": '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    "bars": '<path d="M3 3v18h18M7 16v-5m5 5V7m5 9v-8"/>',
+    "users": '<circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2M17 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5"/>',
+    "chat": '<path d="M21 11a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 15-4Z"/>',
+    "trend": '<path d="m3 17 6-6 4 4 8-9m-6 0h6v6"/>',
 }
 
 
-def svg_icon(name: str, color_: str, size: int = 20) -> str:
-    return (
-        f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="{color_}" '
-        f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg>'
-    )
-
-
-def nav_slot(i: int) -> tuple[int, int, int, int]:
-    return (10, 96 + i * 64, 44, 52)
-
-
-def background_html(page: dict) -> str:
-    rail = []
+def background_html(page: dict, positions: list, height: int) -> str:
+    nav = []
     for i, (name, label, icon) in enumerate(NAV):
         x, y, w, h = nav_slot(i)
         active = name == page["name"]
         style = f"left:{x}px;top:{y}px;width:{w}px;height:{h}px;" + (
-            "background:#2A3163;border:1px solid #3B4380;box-shadow:0 6px 18px rgba(0,0,0,.35);" if active else ""
+            "background:#253044;color:#b8ceff;" if active else ""
         )
-        ink = "#FFFFFF" if active else INK_FAINT
-        rail.append(
-            f'<div class="nav" style="{style}">{svg_icon(icon, ink)}<span style="color:{ink}">{label}</span></div>'
+        nav.append(
+            f'<div class="nav" style="{style}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            f'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{ICONS[icon]}</svg>'
+            f"<span>{label}</span></div>"
         )
-    tiles_html = []
-    for t in page["tiles"]:
-        x, y, w, h = t["pos"]
-        a, b = TILE[t["grad"]]
-        tiles_html.append(
-            f'<div class="tile" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;'
-            f'background:linear-gradient(135deg,{a} 0%,{b} 100%);">'
-            f'<div class="tl">{t["label"]}</div><div class="glow"></div></div>'
+    cards = []
+    for i, k in enumerate(page["kpis"]):
+        x, y, w, h = kpi_box(i)
+        primary = " primary" if i == 0 else ""
+        spark = "" if k["spark"] else '<div class="nospark">Trend not applicable</div>'
+        rows = []
+        for j, (label, comp) in enumerate([(k["yoy_label"], k["yoy"]), ("QoQ · prior quarter", k["qoq"])]):
+            dash = "" if comp else "<b>—</b>"
+            rows.append(f'<div class="cmp" style="top:{196 + j * 24}px"><span>{label}</span>{dash}</div>')
+        cards.append(
+            f'<div class="kpi{primary}" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px">'
+            f'<div class="kname">{k["name"]}</div>{spark}<div class="sep"></div>{"".join(rows)}</div>'
         )
-    panels_html = []
-    for p in page["panels"]:
-        x, y, w, h = p["pos"]
-        panels_html.append(
-            f'<div class="panel" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;">'
-            f'<div class="pt"><i></i>{p["title"]}</div></div>'
+    panels = []
+    for p, (x, y, w, h) in zip(page["panels"], positions, strict=True):
+        panels.append(
+            f'<div class="panel" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px">'
+            f'<div class="pt">{p["title"]}</div></div>'
         )
-    slicer_boxes = "".join(
-        f'<div class="slot" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;"></div>'
+    slots = "".join(
+        f'<div class="slot" style="left:{x}px;top:{y + 2}px;width:{w}px;height:{h - 4}px"></div>'
         for x, y, w, h in slicer_positions(page)
     )
-    head, _, tail = page["title"].partition(" ")
+    crumb = next(label for n, label, _ in NAV if n == page["name"])
+    note_y = KPI_Y + KPI_H + 14
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>
 *{{box-sizing:border-box;margin:0;padding:0}}
-body{{width:{W}px;height:{H}px;overflow:hidden;font-family:'Segoe UI','Inter','Helvetica Neue',Arial,sans-serif;
-  background:radial-gradient(900px 420px at 92% -10%,rgba(110,116,170,.16),transparent 60%),
-             radial-gradient(700px 380px at 10% 110%,rgba(110,116,170,.10),transparent 60%),{BG};position:relative}}
-.rail{{position:absolute;left:0;top:0;width:64px;height:{H}px;background:#0F1328;border-right:1px solid {PANEL_LINE}}}
-.logo{{position:absolute;left:14px;top:16px;width:36px;height:36px;border-radius:10px;
-  background:#252B4D;border:1px solid #3B4380;color:#fff;font:700 13px/36px 'Segoe UI',sans-serif;
-  text-align:center;letter-spacing:.5px}}
-.nav{{position:absolute;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}}
-.nav span{{font-size:8px;font-weight:600;letter-spacing:.3px}}
-.h1{{position:absolute;left:80px;top:12px;color:{INK};font-size:22px;font-weight:700;letter-spacing:-.3px}}
-.h1 b{{color:#C9CDE8;font-weight:500}}
-.sub{{position:absolute;left:80px;top:42px;width:820px;color:{INK_FAINT};font-size:10px;white-space:nowrap;
-  overflow:hidden;text-overflow:ellipsis}}
-.tile{{position:absolute;border-radius:14px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.35)}}
-.tile .tl{{position:absolute;left:0;right:0;top:10px;text-align:center;color:rgba(255,255,255,.86);font-size:10px;
-  font-weight:700;letter-spacing:1.2px;text-transform:uppercase}}
-.tile .glow{{position:absolute;right:-30px;top:-40px;width:140px;height:140px;border-radius:50%;
-  background:rgba(255,255,255,.10)}}
-.panel{{position:absolute;border-radius:14px;background:{PANEL};border:1px solid {PANEL_LINE};
-  box-shadow:0 8px 24px rgba(0,0,0,.25)}}
-.pt{{position:absolute;left:16px;top:11px;color:{INK};font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px}}
-.pt i{{display:inline-block;width:6px;height:14px;border-radius:3px;background:#4A5180}}
-.slot{{position:absolute;border-radius:10px;background:{PANEL};border:1px solid {PANEL_LINE}}}
-.foot{{position:absolute;right:14px;bottom:3px;color:#4A5078;font-size:8px}}
+body{{width:{W}px;height:{height}px;overflow:hidden;position:relative;background:{BG};color:{INK};
+  font-family:'Segoe UI','Inter',-apple-system,'Helvetica Neue',Arial,sans-serif}}
+.side{{position:absolute;left:0;top:0;width:{SIDEBAR}px;height:{height}px;background:{SIDE};border-right:1px solid {LINE}}}
+.brand{{position:absolute;left:20px;top:22px;display:flex;gap:11px;align-items:center;font-weight:700;font-size:15px}}
+.brand .logo{{background:#29364c;color:#a8c1ff;border-radius:9px;padding:8px;font-size:12px}}
+.brand small{{display:block;font-size:10px;font-weight:400;color:{MUTED}}}
+.eyebrow{{position:absolute;left:22px;top:98px;font-size:9px;letter-spacing:1.5px;color:{MUTED};font-weight:700}}
+.nav{{position:absolute;border-radius:7px;display:flex;align-items:center;gap:10px;padding:0 10px;color:{MUTED};font-size:12.5px}}
+.nav svg{{width:17px;height:17px;flex:none}}
+.foot{{position:absolute;left:20px;bottom:18px;right:16px;border-top:1px solid {LINE};padding-top:12px;font-size:11px;color:{INK}}}
+.foot small{{display:block;color:{MUTED}}}
+.head{{position:absolute;left:{SIDEBAR}px;right:0;top:0;height:{HEADER}px;background:{SIDE};border-bottom:1px solid {LINE}}}
+.crumb{{position:absolute;left:{CX}px;top:20px;font-size:13px;color:{MUTED}}}
+.crumb b{{color:{INK};font-weight:600}}
+.slot{{position:absolute;border-radius:6px;background:{PANEL};border:1px solid {LINE}}}
+h1{{position:absolute;left:{CX}px;top:76px;font-size:27px;letter-spacing:-.8px;font-weight:700}}
+.sub{{position:absolute;left:{CX}px;top:114px;width:{CW}px;font-size:12px;color:{MUTED};white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}}
+.kpi,.panel{{position:absolute;background:{PANEL};border:1px solid {LINE};border-radius:10px}}
+.kpi.primary{{border-top:2px solid {BLUE}}}
+.kname{{position:absolute;left:0;right:0;top:14px;text-align:center;font-size:13px;font-weight:600}}
+.nospark{{position:absolute;left:16px;right:16px;top:150px;border-bottom:1px dashed {LINE};padding-bottom:6px;font-size:11px;
+  color:{MUTED}}}
+.sep{{position:absolute;left:16px;right:16px;top:190px;border-top:1px solid {LINE}}}
+.cmp{{position:absolute;left:16px;right:16px;display:flex;justify-content:space-between;font-size:11.5px;color:{MUTED}}}
+.cmp b{{color:{MUTED};font-weight:600}}
+.note{{position:absolute;left:{CX}px;top:{note_y}px;font-size:11px;color:{MUTED}}}
+.pt{{position:absolute;left:18px;top:15px;font-size:14px;font-weight:600}}
+.src{{position:absolute;left:{CX}px;bottom:16px;font-size:10.5px;color:{MUTED}}}
 </style></head><body>
-<div class="rail"><div class="logo">RA</div>{"".join(rail)}</div>
-<div class="h1">{head} <b>{tail}</b></div>
-<div class="sub">{page["subtitle"]}</div>
-{slicer_boxes}{"".join(tiles_html)}{"".join(panels_html)}
-<div class="foot">Retail AI Lakehouse · Snowflake + Microsoft Fabric · built as code</div>
+<div class="side"><div class="brand"><span class="logo">RA</span><span>Retail AI<small>Lakehouse analytics</small></span></div>
+<div class="eyebrow">WORKSPACE</div>{"".join(nav)}
+<div class="foot">Snowflake · Microsoft Fabric<small>Power BI · Direct Lake</small></div></div>
+<div class="head"></div><div class="crumb">Analytics / <b>{crumb}</b></div>{slots}
+<h1>{page["title"]}</h1><div class="sub">{page["subtitle"]}</div>
+{"".join(cards)}
+<div class="note">YoY compares the same dates one year earlier. QoQ compares the last quarter in the selection with the one
+before, over the same number of days. — = no comparison for this measure.</div>
+{"".join(panels)}
+<div class="src">Live Direct Lake model over tables mirrored from Snowflake · Contoso V2 (SQLBI, MIT)</div>
 </body></html>"""
-
-
-def slicer_positions(page: dict) -> list[tuple[int, int, int, int]]:
-    n = len(page["slicers"])
-    w, gap, right = 150, 10, 1268
-    return [(right - (n - i) * w - (n - 1 - i) * gap, 10, w, 52) for i in range(n)]
 
 
 def render_backgrounds(target: Path) -> None:
@@ -835,11 +932,13 @@ def render_backgrounds(target: Path) -> None:
 
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
-        page = browser.new_page(viewport={"width": W, "height": H}, device_scale_factor=2)
         for spec in PAGES:
-            page.set_content(background_html(spec))
+            positions, height = layout_panels(spec["panels"])
+            page = browser.new_page(viewport={"width": W, "height": height}, device_scale_factor=2)
+            page.set_content(background_html(spec, positions, height))
             page.wait_for_timeout(200)
             page.screenshot(path=str(target / f"bg_{spec['name']}.png"))
+            page.close()
         browser.close()
 
 
@@ -847,24 +946,35 @@ def render_backgrounds(target: Path) -> None:
 
 
 def page_visuals(spec: dict) -> list[dict]:
-    out = []
-    for i, (name, _label, _icon) in enumerate(NAV):
-        out.append(container("nav", nav_slot(i), nav_button(name)))
+    out = [container("nav", nav_slot(i), nav_button(name)) for i, (name, _l, _i) in enumerate(NAV)]
     for (field, default), pos in zip(spec["slicers"], slicer_positions(spec), strict=True):
         v = container("slc", pos, slicer(field))
         if default:
-            prop = field["Column"]["Property"]
-            entity = field["Column"]["Expression"]["SourceRef"]["Entity"]
+            entity, prop = field["Column"]["Expression"]["SourceRef"]["Entity"], field["Column"]["Property"]
             f = in_filter("default", entity, prop, [f"{d}L" for d in default])["filter"]
             v["visual"]["objects"]["general"] = [{"properties": {"filter": {"filter": f}}}]
         out.append(v)
-    for t in spec["tiles"]:
-        x, y, w, h = t["pos"]
-        out.append(container("kpi", (x + 8, y + 24, w - 16, 42), card(t["value"], 22)))
-        out.append(container("sub", (x + 8, y + 62, w - 16, 24), card(t["sub"], 9, "#F1EEFF")))
-    for p in spec["panels"]:
-        x, y, w, h = p["pos"]
-        out.append(container("viz", (x + 10, y + 34, w - 20, h - 42), p["visual"], p["filters"]))
+    for i, k in enumerate(spec["kpis"]):
+        x, y, w, _h = kpi_box(i)
+        out.append(
+            container("kv", (x + 8, y + 34, w - 16, 58), text_value(k["value"], 30 if i == 0 else 26, bold=True))
+        )
+        out.append(container("kc", (x + 8, y + 92, w - 16, 40), text_value(k["context"], 10, MUTED)))
+        if k["spark"]:
+            out.append(container("ks", (x + 4, y + 118, w - 8, 74), sparkline(*k["spark"])))
+        for j, comp in enumerate([k["yoy"], k["qoq"]]):
+            if comp:
+                text_m, num_m = comp
+                out.append(
+                    container(
+                        "kd",
+                        (x + w - 118, y + 190 + j * 24, 110, 26),
+                        text_value(text_m, 10, sign_color(num_m, k["up_is_good"]), bold=True),
+                    )
+                )
+    positions, _height = layout_panels(spec["panels"])
+    for p, (x, y, w, h) in zip(spec["panels"], positions, strict=True):
+        out.append(container("viz", (x + 10, y + 40, w - 20, h - 48), p["visual"], p["filters"]))
     return out
 
 
@@ -889,7 +999,6 @@ def main() -> None:
     else:
         render_backgrounds(resources)
     write(resources / "RetailDark.json", theme())
-
     write(
         OUT / ".platform",
         {
@@ -941,14 +1050,16 @@ def main() -> None:
             "activePageName": PAGES[0]["name"],
         },
     )
+    total = 0
     for spec in PAGES:
+        _positions, height = layout_panels(spec["panels"])
         bg = f"bg_{spec['name']}.png"
         page = {
             "$schema": f"{SCHEMA}/page/2.0.0/schema.json",
             "name": spec["name"],
             "displayName": spec["title"],
-            "displayOption": "FitToPage",
-            "height": H,
+            "displayOption": "FitToWidth",
+            "height": height,
             "width": W,
             "objects": {
                 "background": [
@@ -979,10 +1090,11 @@ def main() -> None:
         if spec.get("page_filters"):
             page["filterConfig"] = {"filters": spec["page_filters"]}
         write(d / "pages" / spec["name"] / "page.json", page)
-        for v in page_visuals(spec):
+        visuals = page_visuals(spec)
+        total += len(visuals)
+        for v in visuals:
             write(d / "pages" / spec["name"] / "visuals" / v["name"] / "visual.json", v)
-    n = sum(len(page_visuals(p)) for p in PAGES)
-    print(f"report written: {len(PAGES)} pages, {n} visuals, {len(PAGES)} backgrounds")
+    print(f"report written: {len(PAGES)} pages, {total} visuals")
 
 
 if __name__ == "__main__":

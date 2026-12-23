@@ -1,5 +1,22 @@
 table Reviews
 
+	measure 'Reviews QoQ %' = VAR d = MIN(MAX('Date'[Date]), MAXX(ALL(Reviews), Reviews[Review Date])) VAR qs = DATE(YEAR(d), (QUARTER(d) - 1) * 3 + 1, 1) VAR cur = CALCULATE([Review Count], REMOVEFILTERS('Date'), DATESBETWEEN('Date'[Date], qs, d)) VAR prev = CALCULATE([Review Count], REMOVEFILTERS('Date'), DATESBETWEEN('Date'[Date], EDATE(qs, -3), EDATE(d, -3))) RETURN IF(ISBLANK(cur) || ISBLANK(prev), BLANK(), DIVIDE(cur - prev, prev))
+		formatString: 0.0%
+
+	measure 'Reviews QoQ Text' = VAR x = [Reviews QoQ %] RETURN IF(ISBLANK(x), "—", FORMAT(x, "↑ 0.0%;↓ 0.0%;0.0%"))
+
+	measure 'Rating QoQ %' = VAR d = MIN(MAX('Date'[Date]), MAXX(ALL(Reviews), Reviews[Review Date])) VAR qs = DATE(YEAR(d), (QUARTER(d) - 1) * 3 + 1, 1) VAR cur = CALCULATE([Avg Rating], REMOVEFILTERS('Date'), DATESBETWEEN('Date'[Date], qs, d)) VAR prev = CALCULATE([Avg Rating], REMOVEFILTERS('Date'), DATESBETWEEN('Date'[Date], EDATE(qs, -3), EDATE(d, -3))) RETURN IF(ISBLANK(cur) || ISBLANK(prev), BLANK(), DIVIDE(cur - prev, prev))
+		formatString: 0.0%
+
+	measure 'Rating QoQ Text' = VAR x = [Rating QoQ %] RETURN IF(ISBLANK(x), "—", FORMAT(x, "↑ 0.0%;↓ 0.0%;0.0%"))
+
+	measure 'Match QoQ Pts' = VAR d = MIN(MAX('Date'[Date]), MAXX(ALL(Reviews), Reviews[Review Date])) VAR qs = DATE(YEAR(d), (QUARTER(d) - 1) * 3 + 1, 1) VAR cur = CALCULATE([Product Match %], REMOVEFILTERS('Date'), DATESBETWEEN('Date'[Date], qs, d)) VAR prev = CALCULATE([Product Match %], REMOVEFILTERS('Date'), DATESBETWEEN('Date'[Date], EDATE(qs, -3), EDATE(d, -3))) RETURN IF(ISBLANK(cur) || ISBLANK(prev), BLANK(), (cur - prev) * 100)
+		formatString: 0.0
+
+	measure 'Match QoQ Text' = VAR x = [Match QoQ Pts] RETURN IF(ISBLANK(x), "—", FORMAT(x, "↑ 0.0 pts;↓ 0.0 pts;0.0 pts"))
+
+	measure 'Review Period Label' = "Jan 1 – Apr 20, 2024"
+
 	measure 'Reviews Label' = [Languages] & " languages, extracted by an LLM"
 
 	measure 'Rating Label' = "stars, out of 5"

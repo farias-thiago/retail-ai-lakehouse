@@ -1,37 +1,37 @@
 {
   "name": "RetailDark",
   "dataColors": [
-    "#8B5CF6",
-    "#0891B2",
-    "#D97706",
-    "#DB2777",
-    "#5B6189"
+    "#648ceb",
+    "#687382",
+    "#e16b73",
+    "#36b58a",
+    "#c9a45c"
   ],
-  "background": "#0B0E1A",
-  "foreground": "#EEF0FA",
-  "tableAccent": "#4A5180",
-  "good": "#0891B2",
-  "neutral": "#D97706",
-  "bad": "#DB2777",
+  "background": "#101214",
+  "foreground": "#e8eaed",
+  "tableAccent": "#2b3037",
+  "good": "#36b58a",
+  "neutral": "#a0aab7",
+  "bad": "#e16b73",
   "textClasses": {
     "callout": {
       "fontFace": "Segoe UI Semibold",
-      "color": "#EEF0FA",
+      "color": "#e8eaed",
       "fontSize": 24
     },
     "title": {
       "fontFace": "Segoe UI Semibold",
-      "color": "#EEF0FA",
+      "color": "#e8eaed",
       "fontSize": 11
     },
     "header": {
       "fontFace": "Segoe UI Semibold",
-      "color": "#EEF0FA",
+      "color": "#e8eaed",
       "fontSize": 10
     },
     "label": {
       "fontFace": "Segoe UI",
-      "color": "#A3A9CC",
+      "color": "#a0aab7",
       "fontSize": 9
     }
   },
@@ -67,21 +67,21 @@
           {
             "labelColor": {
               "solid": {
-                "color": "#A3A9CC"
+                "color": "#a0aab7"
               }
             },
             "titleColor": {
               "solid": {
-                "color": "#6E7499"
+                "color": "#a0aab7"
               }
             },
-            "fontSize": 8,
+            "fontSize": 9,
             "gridlineColor": {
               "solid": {
-                "color": "#262C4A"
+                "color": "#2b3037"
               }
             },
-            "gridlineStyle": "dotted",
+            "gridlineStyle": "solid",
             "showAxisTitle": false
           }
         ],
@@ -89,21 +89,21 @@
           {
             "labelColor": {
               "solid": {
-                "color": "#A3A9CC"
+                "color": "#a0aab7"
               }
             },
             "titleColor": {
               "solid": {
-                "color": "#6E7499"
+                "color": "#a0aab7"
               }
             },
-            "fontSize": 8,
+            "fontSize": 9,
             "gridlineColor": {
               "solid": {
-                "color": "#262C4A"
+                "color": "#2b3037"
               }
             },
-            "gridlineStyle": "dotted",
+            "gridlineStyle": "solid",
             "showAxisTitle": false
           }
         ],
@@ -111,20 +111,20 @@
           {
             "labelColor": {
               "solid": {
-                "color": "#A3A9CC"
+                "color": "#a0aab7"
               }
             },
-            "fontSize": 8
+            "fontSize": 9
           }
         ],
         "labels": [
           {
             "color": {
               "solid": {
-                "color": "#A3A9CC"
+                "color": "#a0aab7"
               }
             },
-            "fontSize": 8
+            "fontSize": 9
           }
         ]
       }
@@ -137,62 +137,62 @@
             "gridHorizontal": true,
             "gridHorizontalColor": {
               "solid": {
-                "color": "#262C4A"
+                "color": "#2b3037"
               }
             },
-            "rowPadding": 4
+            "rowPadding": 6
           }
         ],
         "columnHeaders": [
           {
             "fontColor": {
               "solid": {
-                "color": "#A3A9CC"
+                "color": "#a0aab7"
               }
             },
             "backColor": {
               "solid": {
-                "color": "#141830"
+                "color": "#191c20"
               }
             },
-            "fontSize": 8
+            "fontSize": 9
           }
         ],
         "values": [
           {
             "fontColorPrimary": {
               "solid": {
-                "color": "#EEF0FA"
+                "color": "#e8eaed"
               }
             },
             "backColorPrimary": {
               "solid": {
-                "color": "#141830"
+                "color": "#191c20"
               }
             },
             "fontColorSecondary": {
               "solid": {
-                "color": "#EEF0FA"
+                "color": "#e8eaed"
               }
             },
             "backColorSecondary": {
               "solid": {
-                "color": "#181D38"
+                "color": "#191c20"
               }
             },
-            "fontSize": 9
+            "fontSize": 10
           }
         ],
         "total": [
           {
             "fontColor": {
               "solid": {
-                "color": "#EEF0FA"
+                "color": "#e8eaed"
               }
             },
             "backColor": {
               "solid": {
-                "color": "#1C2244"
+                "color": "#1f2328"
               }
             }
           }
@@ -206,22 +206,22 @@
             "gridVertical": false,
             "gridHorizontalColor": {
               "solid": {
-                "color": "#262C4A"
+                "color": "#2b3037"
               }
             },
-            "rowPadding": 6
+            "rowPadding": 8
           }
         ],
         "columnHeaders": [
           {
             "fontColor": {
               "solid": {
-                "color": "#A3A9CC"
+                "color": "#a0aab7"
               }
             },
             "backColor": {
               "solid": {
-                "color": "#141830"
+                "color": "#191c20"
               }
             }
           }
@@ -230,12 +230,12 @@
           {
             "fontColor": {
               "solid": {
-                "color": "#EEF0FA"
+                "color": "#e8eaed"
               }
             },
             "backColor": {
               "solid": {
-                "color": "#141830"
+                "color": "#191c20"
               }
             }
           }
@@ -244,17 +244,17 @@
           {
             "fontColorPrimary": {
               "solid": {
-                "color": "#EEF0FA"
+                "color": "#e8eaed"
               }
             },
             "backColorPrimary": {
               "solid": {
-                "color": "#141830"
+                "color": "#191c20"
               }
             },
             "backColorSecondary": {
               "solid": {
-                "color": "#141830"
+                "color": "#191c20"
               }
             },
             "fontSize": 10
@@ -264,12 +264,12 @@
           {
             "fontColor": {
               "solid": {
-                "color": "#EEF0FA"
+                "color": "#e8eaed"
               }
             },
             "backColor": {
               "solid": {
-                "color": "#1C2244"
+                "color": "#1f2328"
               }
             }
           }
@@ -283,7 +283,7 @@
             "show": true,
             "color": {
               "solid": {
-                "color": "#141830"
+                "color": "#191c20"
               }
             },
             "transparency": 0
@@ -294,10 +294,10 @@
             "show": true,
             "color": {
               "solid": {
-                "color": "#252B4D"
+                "color": "#2b3037"
               }
             },
-            "radius": 8
+            "radius": 6
           }
         ]
       }
@@ -308,7 +308,7 @@
           {
             "color": {
               "solid": {
-                "color": "#0B0E1A"
+                "color": "#101214"
               }
             }
           }

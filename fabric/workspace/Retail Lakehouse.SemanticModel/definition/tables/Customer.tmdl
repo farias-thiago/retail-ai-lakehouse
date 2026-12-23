@@ -1,6 +1,6 @@
 table Customer
 
-	measure 'Members Label' = FORMAT([Golden Customers from Sign-ups], "#,0") & " of them new people (entity resolution)"
+	measure 'Members Label' = FORMAT([Golden Customers from Sign-ups], "#,0") & " new people (entity resolution)"
 
 	measure 'Versions Label' = FORMAT(CALCULATE([Customer Versions], Customer[Change Source] = "loyalty"), "#,0") & " opened by loyalty enrollment"
 
