@@ -6,7 +6,7 @@ The report is code. Each page is declared once (KPI cards, panels, slicers) and 
   - the visuals placed on top of it, transparent, styled by a dark custom theme (RetailDark.json).
 
 Design ("analytics workspace"): one data color (blue), prior year and baselines in gray, green and red only for
-good and bad. KPI cards show the value, its context, a monthly sparkline, and two comparisons: YoY (same dates one
+good and bad. KPI cards show the value, its context, a weekly sparkline, and two comparisons: YoY (same dates one
 year earlier) and QoQ (the last quarter in the selection against the one before, over the same number of days).
 Positive vs negative review mentions use blue vs red, not green vs red, which deuteranopes cannot tell apart
 (scripts/validate_palette.js: blue/red passes on both surfaces, green/red fails).
@@ -208,8 +208,9 @@ def sparkline(category: dict, value: dict) -> dict:
             }
         },
         "objects": {
-            # A sparkline must never scroll: the default 20 px per category overflows 12 months in a card.
-            "categoryAxis": [{"properties": {"show": lit(False), "minCategoryWidth": lit(4), "innerPadding": lit(0)}}],
+            # A sparkline must never scroll: a text axis keeps a minimum width per point and overflows a card,
+            # so sparklines run on a date column with a continuous axis, which always fits its width.
+            "categoryAxis": [{"properties": {"show": lit(False), "axisType": lit("Scalar")}}],
             "valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False)}}],
             "legend": [{"properties": {"show": lit(False)}}],
             "dataPoint": [{"properties": {"defaultColor": color(BLUE)}}],
@@ -281,7 +282,7 @@ def heat_rule(field: dict) -> dict:
 # ── pages ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 S, R, RA, FB, DF, CU = "Sales", "Reviews", "Review Aspects", "Forecast Backtest", "Demand Forecast", "Customer"
-YM = column("Date", "Year Month")
+WEEK = column("Date", "Week Start")
 
 
 def kpi(
@@ -331,7 +332,7 @@ PAGES = [
                 "Net sales",
                 m(S, "Net Sales"),
                 m(S, "Year Label"),
-                (YM, m(S, "Net Sales")),
+                (WEEK, m(S, "Net Sales")),
                 (m(S, "Net Sales YoY Text"), m(S, "Net Sales YoY %")),
                 (m(S, "Net Sales QoQ Text"), m(S, "Net Sales QoQ %")),
             ),
@@ -339,7 +340,7 @@ PAGES = [
                 "Gross margin",
                 m(S, "Gross Margin %"),
                 m(S, "Year Label"),
-                (YM, m(S, "Gross Margin %")),
+                (WEEK, m(S, "Gross Margin %")),
                 (m(S, "Margin YoY Text"), m(S, "Margin YoY Pts")),
                 (m(S, "Margin QoQ Text"), m(S, "Margin QoQ Pts")),
             ),
@@ -347,7 +348,7 @@ PAGES = [
                 "Orders",
                 m(S, "Orders"),
                 m(S, "Year Label"),
-                (YM, m(S, "Orders")),
+                (WEEK, m(S, "Orders")),
                 (m(S, "Orders YoY Text"), m(S, "Orders YoY %")),
                 (m(S, "Orders QoQ Text"), m(S, "Orders QoQ %")),
             ),
@@ -355,7 +356,7 @@ PAGES = [
                 "Average order value",
                 m(S, "Avg Order Value"),
                 m(S, "Year Label"),
-                (YM, m(S, "Avg Order Value")),
+                (WEEK, m(S, "Avg Order Value")),
                 (m(S, "AOV YoY Text"), m(S, "AOV YoY %")),
                 (m(S, "AOV QoQ Text"), m(S, "AOV QoQ %")),
             ),
@@ -443,7 +444,7 @@ PAGES = [
                 "Member share of sales",
                 m(S, "Loyalty Member Sales %"),
                 m(S, "Member Share Label"),
-                (YM, m(S, "Loyalty Member Sales %")),
+                (WEEK, m(S, "Loyalty Member Sales %")),
                 None,
                 (m(S, "Member Share QoQ Text"), m(S, "Member Share QoQ Pts")),
             ),
@@ -452,7 +453,7 @@ PAGES = [
                 "Member net sales",
                 m(S, "Member Net Sales"),
                 m(S, "Member Net Sales Label"),
-                (YM, m(S, "Member Net Sales")),
+                (WEEK, m(S, "Member Net Sales")),
                 None,
                 (m(S, "Member Sales QoQ Text"), m(S, "Member Sales QoQ %")),
             ),
@@ -460,7 +461,7 @@ PAGES = [
                 "Customers who bought",
                 m(S, "Customers"),
                 m(S, "Year Label"),
-                (YM, m(S, "Customers")),
+                (WEEK, m(S, "Customers")),
                 (m(S, "Customers YoY Text"), m(S, "Customers YoY %")),
                 (m(S, "Customers QoQ Text"), m(S, "Customers QoQ %")),
             ),
@@ -530,7 +531,7 @@ PAGES = [
                 "Average rating",
                 m(R, "Avg Rating"),
                 m(R, "Rating Label"),
-                (YM, m(R, "Avg Rating")),
+                (WEEK, m(R, "Avg Rating")),
                 None,
                 (m(R, "Rating QoQ Text"), m(R, "Rating QoQ %")),
             ),
@@ -538,7 +539,7 @@ PAGES = [
                 "Negative mention share",
                 m(RA, "Negative Share"),
                 m(RA, "Sentiment Label"),
-                (YM, m(RA, "Negative Share")),
+                (WEEK, m(RA, "Negative Share")),
                 None,
                 (m(RA, "Negative Share QoQ Text"), m(RA, "Negative Share QoQ Pts")),
                 up_is_good=False,
@@ -547,7 +548,7 @@ PAGES = [
                 "Reviews",
                 m(R, "Review Count"),
                 m(R, "Review Period Label"),
-                (YM, m(R, "Review Count")),
+                (WEEK, m(R, "Review Count")),
                 None,
                 (m(R, "Reviews QoQ Text"), m(R, "Reviews QoQ %")),
             ),
@@ -555,7 +556,7 @@ PAGES = [
                 "Tied to one product",
                 m(R, "Product Match %"),
                 m(R, "Match Label"),
-                (YM, m(R, "Product Match %")),
+                (WEEK, m(R, "Product Match %")),
                 None,
                 (m(R, "Match QoQ Text"), m(R, "Match QoQ Pts")),
             ),

@@ -22,11 +22,11 @@
                       "Entity": "Date"
                     }
                   },
-                  "Property": "Year Month"
+                  "Property": "Week Start"
                 }
               },
-              "queryRef": "Date.Year Month",
-              "nativeQueryRef": "Year Month"
+              "queryRef": "Date.Week Start",
+              "nativeQueryRef": "Week Start"
             }
           ]
         },
@@ -61,17 +61,10 @@
                 }
               }
             },
-            "minCategoryWidth": {
+            "axisType": {
               "expr": {
                 "Literal": {
-                  "Value": "4D"
-                }
-              }
-            },
-            "innerPadding": {
-              "expr": {
-                "Literal": {
-                  "Value": "0D"
+                  "Value": "'Scalar'"
                 }
               }
             }

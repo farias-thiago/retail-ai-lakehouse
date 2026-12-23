@@ -61,17 +61,10 @@
                 }
               }
             },
-            "minCategoryWidth": {
+            "axisType": {
               "expr": {
                 "Literal": {
-                  "Value": "4D"
-                }
-              }
-            },
-            "innerPadding": {
-              "expr": {
-                "Literal": {
-                  "Value": "0D"
+                  "Value": "'Scalar'"
                 }
               }
             }
