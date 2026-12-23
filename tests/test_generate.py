@@ -145,8 +145,12 @@ def test_same_day_follow_up_changes_are_applied(customers, monkeypatch):
     # Regression: a follow-up planned for the same day went to a queue that had already been read and was lost.
     monkeypatch.setattr(cdc, "REPEAT_SHARE", 1.0)
     monkeypatch.setattr(cdc, "DELETE_SHARE", 0.0)
+    monkeypatch.setattr(cdc, "FOLLOW_UP_DAYS", (0, 0))
     _, truth = cdc.finalize(cdc.customer_events(customers, DAYS), DAYS[-1])
     per_day: dict[tuple, int] = {}
     for e in truth:
         per_day[(e.key, e.event_ts.date())] = per_day.get((e.key, e.event_ts.date()), 0) + 1
-    assert max(per_day.values()) >= 2
+    with_follow_up = sum(1 for n in per_day.values() if n >= 2)
+    # Every change gets a same-day follow-up. In this small fixture about half are no-ops (two companies only) or
+    # roll past midnight; without the fix only chance collisions remain (3 of 235 key-days).
+    assert with_follow_up >= 0.3 * len(per_day)

@@ -24,6 +24,7 @@ DELETE_SHARE = 0.03
 LATE_SHARE = 0.10
 DUPLICATE_SHARE = 0.05
 REPEAT_SHARE = 0.20  # changes followed by a second change to the same key within a few days
+FOLLOW_UP_DAYS = (0, 2)  # how many days later the follow-up change happens
 
 CUSTOMER_FIELDS_BY_CHANGE = {
     "move": ["street_address", "city", "state", "state_full", "zip_code", "latitude", "longitude", "geo_area_key"],
@@ -107,7 +108,7 @@ def customer_events(customers: pd.DataFrame, days: list[date], seed: int = 11) -
             key = rng.choice(keys)
             todays.append((ts, key, kind))
             if kind != "erasure" and rng.random() < REPEAT_SHARE:
-                later = ts + timedelta(days=rng.randint(0, 2), hours=rng.randint(1, 8))
+                later = ts + timedelta(days=rng.randint(*FOLLOW_UP_DAYS), hours=rng.randint(1, 8))
                 if later.date() == day:
                     todays.append((later, key, "job"))
                 elif later.date() <= last_day:
