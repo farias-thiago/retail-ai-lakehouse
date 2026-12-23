@@ -1,3 +1,4 @@
+{{ config(grants={'select': ['RETAIL_FABRIC_MIRROR']}) }}
 {#
   One row per review, with what the pipeline learned from it: language, the order and product it is about (when
   the evidence was enough), and the customer and product versions valid on the review date.

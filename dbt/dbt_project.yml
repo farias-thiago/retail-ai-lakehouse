@@ -29,8 +29,17 @@ models:
     ops:
       +schema: OPS
       +materialized: view
+    secure:
+      +schema: SECURE
+      +materialized: view
+      +secure: true
+      +grants: {select: [RETAIL_READER]}
+
+on-run-start:
+  - "{{ assert_ai_budget() }}"
 
 vars:
+  ai_credit_budget_30d: 25  # Cortex AI credits per 30 days; the run stops above this
   # Entity resolution. Thresholds were chosen on the January sign-ups only; February to April is the test period.
   er_embed_model: snowflake-arctic-embed-m-v1.5
   er_embedding_top_k: 5

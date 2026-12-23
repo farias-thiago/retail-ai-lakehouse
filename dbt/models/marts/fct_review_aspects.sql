@@ -1,3 +1,4 @@
+{{ config(grants={'select': ['RETAIL_FABRIC_MIRROR']}) }}
 {#
   One row per grounded aspect opinion (an aspect whose evidence was not found in the text is left out).
 #}

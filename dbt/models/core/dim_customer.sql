@@ -1,5 +1,5 @@
 {{ config(materialized='incremental', unique_key='customer_key', incremental_strategy='delete+insert',
-          cluster_by=['customer_key']) }}
+          cluster_by=['customer_key'], post_hook="{{ apply_pii_tags() }}") }}
 
 {{ scd2_history(
     key='customer_key',

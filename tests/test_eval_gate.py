@@ -33,3 +33,17 @@ def test_reviews_gate_flags_a_drop_and_a_wrong_match():
 
 def test_grounding_normalizes_case_and_whitespace():
     assert evaluate_reviews.norm("Got Contoso  E0800 ") == "got contoso e0800"
+
+
+def test_governance_mask_twin_matches_the_dbt_rules():
+    from datetime import date
+    from decimal import Decimal
+
+    from retail_lakehouse.verify_governance import mask
+
+    assert mask("Smith", "name") == "S***"
+    assert mask("ann@example.com", "email") == "a***@example.com"
+    assert mask(date(1980, 7, 14), "birth_date") == date(1980, 1, 1)
+    assert mask(Decimal("51.50734"), "geo") == Decimal("51.5")
+    assert mask("Engineer", "personal") == "***"
+    assert mask(None, "name") is None

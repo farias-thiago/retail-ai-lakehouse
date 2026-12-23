@@ -23,3 +23,10 @@ sources:
         description: Loyalty program sign-ups typed by customers; the input of entity resolution.
       - name: reviews
         description: Free-text product reviews in English, Spanish, French and German.
+
+  - name: governance
+    database: RETAIL
+    schema: GOVERNANCE
+    tables:
+      - name: region_access
+        description: Row security mapping (role -> store country), maintained in snowflake/setup/02_governance.sql.

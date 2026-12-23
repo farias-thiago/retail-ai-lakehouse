@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: secure_dim_customer
+    description: Customer history for analysts; personal columns masked unless the session has RETAIL_PII_READER.
+  - name: secure_dim_store
+    description: Stores of the countries mapped to the session's roles.
+  - name: secure_fact_sales
+    description: Order lines of the stores mapped to the session's roles.
+  - name: secure_dim_product
+    description: Product history (no personal data).
+  - name: secure_fct_reviews
+    description: Reviews with their matched order line (no personal data).
+  - name: secure_fct_review_aspects
+    description: Grounded aspect opinions (no personal data).

@@ -1,4 +1,4 @@
-{{ config(materialized='incremental', unique_key='product_key', incremental_strategy='delete+insert') }}
+{{ config(materialized='incremental', grants={'select': ['RETAIL_FABRIC_MIRROR']}, unique_key='product_key', incremental_strategy='delete+insert') }}
 
 {{ scd2_history(
     key='product_key',

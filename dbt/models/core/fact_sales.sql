@@ -5,7 +5,7 @@
   product or store history was rebuilt in the same run (a late change can move the version an old order points to).
   _resolved_through is the newest load time this row has seen; it is the watermark for the next run.
 #}
-{{ config(materialized='incremental', unique_key=['order_key', 'line_number'], incremental_strategy='delete+insert',
+{{ config(materialized='incremental', grants={'select': ['RETAIL_FABRIC_MIRROR']}, unique_key=['order_key', 'line_number'], incremental_strategy='delete+insert',
           cluster_by=['order_date']) }}
 
 {% if is_incremental() %}

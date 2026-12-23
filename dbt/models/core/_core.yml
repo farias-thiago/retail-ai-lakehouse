@@ -21,6 +21,30 @@ models:
         description: Exclusive end; null for the current version.
       - name: is_deleted
         description: True for the version opened by an erasure request.
+      - name: is_loyalty_member
+        description: True from the customer's first loyalty sign-up (entity resolution) on.
+      - name: given_name
+        config: {meta: {pii: name}}
+      - name: middle_initial
+        config: {meta: {pii: name}}
+      - name: surname
+        config: {meta: {pii: name}}
+      - name: street_address
+        config: {meta: {pii: address}}
+      - name: birthday
+        config: {meta: {pii: birth_date}}
+      - name: latitude
+        config: {meta: {pii: geo}}
+      - name: longitude
+        config: {meta: {pii: geo}}
+      - name: occupation
+        config: {meta: {pii: personal}}
+      - name: company
+        config: {meta: {pii: personal}}
+      - name: vehicle
+        config: {meta: {pii: personal}}
+      - name: loyalty_email
+        config: {meta: {pii: email}}
   - name: dim_product
     description: Product history (SCD Type 2); price, cost and sub-category changes open new versions.
     tests:
