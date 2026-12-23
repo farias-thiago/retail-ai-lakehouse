@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: stg_customer_changes
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: op
+        tests:
+          - accepted_values: {values: ['U', 'D']}
+  - name: stg_orders
+    columns:
+      - name: order_key
+        tests: [unique, not_null]
+  - name: stg_loyalty_signups
+    columns:
+      - name: signup_id
+        tests: [unique, not_null]
+  - name: stg_reviews
+    columns:
+      - name: review_id
+        tests: [unique, not_null]
+      - name: rating
+        tests:
+          - accepted_values: {values: [1, 2, 3, 4, 5], quote: false}

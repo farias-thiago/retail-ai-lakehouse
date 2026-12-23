@@ -1,0 +1,42 @@
+unit_tests:
+  - name: scd2_orders_events_by_event_time_and_skips_no_ops
+    description: >
+      Events arrive out of order (the closure on Jan 3 arrives after the resize on Jan 5), one event changes
+      nothing tracked and must not open a version, and the history must come out in event-time order.
+    model: dim_store
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_store_snapshot')
+        rows:
+          - {store_key: 1, square_meters: 500, status: null, _loaded_at: "2024-01-01 00:00:00"}
+      - input: ref('stg_store_changes')
+        rows:
+          - {event_id: e2, op: U, event_ts: "2024-01-05 10:00:00", store_key: 1, square_meters: 600, status: Closed, _loaded_at: "2024-01-05 23:00:00"}
+          - {event_id: e1, op: U, event_ts: "2024-01-03 09:00:00", store_key: 1, square_meters: 500, status: Closed, _loaded_at: "2024-01-06 23:00:00"}
+          - {event_id: e3, op: U, event_ts: "2024-01-07 08:00:00", store_key: 1, square_meters: 600, status: Closed, _loaded_at: "2024-01-07 23:00:00"}
+    expect:
+      rows:
+        - {store_key: 1, version_number: 1, square_meters: 500, status: null, valid_from: "1900-01-01 00:00:00", valid_to: "2024-01-03 09:00:00", is_current: false}
+        - {store_key: 1, version_number: 2, square_meters: 500, status: Closed, valid_from: "2024-01-03 09:00:00", valid_to: "2024-01-05 10:00:00", is_current: false}
+        - {store_key: 1, version_number: 3, square_meters: 600, status: Closed, valid_from: "2024-01-05 10:00:00", valid_to: null, is_current: true}
+
+  - name: scd2_delete_keeps_attributes_and_blanks_personal_data
+    model: dim_customer
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_customer_snapshot')
+        rows:
+          - {customer_key: 7, given_name: Ann, surname: Lee, city: Leeds, country: GB, _loaded_at: "2024-01-01 00:00:00"}
+      - input: ref('stg_customer_changes')
+        rows:
+          - {event_id: c1, op: U, event_ts: "2024-02-01 10:00:00", customer_key: 7, given_name: Ann, surname: Lee, city: York, country: GB, _loaded_at: "2024-02-01 23:00:00"}
+          - {event_id: c2, op: D, event_ts: "2024-03-01 10:00:00", customer_key: 7, _loaded_at: "2024-03-01 23:00:00"}
+    expect:
+      rows:
+        - {customer_key: 7, version_number: 1, given_name: Ann, surname: Lee, city: Leeds, country: GB, is_deleted: false, is_current: false}
+        - {customer_key: 7, version_number: 2, given_name: Ann, surname: Lee, city: York, country: GB, is_deleted: false, is_current: false}
+        - {customer_key: 7, version_number: 3, given_name: null, surname: null, city: York, country: GB, is_deleted: true, is_current: true}

@@ -1,0 +1,23 @@
+name: retail_lakehouse
+version: "1.0.0"
+config-version: 2
+profile: retail_lakehouse
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  retail_lakehouse:
+    +persist_docs: {relation: true, columns: true}
+    staging:
+      +schema: STAGING
+      +materialized: view
+    core:
+      +schema: CORE
+      +materialized: table
+    marts:
+      +schema: MARTS
+      +materialized: table

@@ -1,0 +1,13 @@
+{{ config(materialized='incremental', unique_key='customer_key', incremental_strategy='delete+insert',
+          cluster_by=['customer_key']) }}
+
+{{ scd2_history(
+    key='customer_key',
+    snapshot=ref('stg_customer_snapshot'),
+    changes=ref('stg_customer_changes'),
+    tracked=['geo_area_key', 'customer_since', 'customer_until', 'continent', 'gender', 'title', 'given_name',
+             'middle_initial', 'surname', 'street_address', 'city', 'state', 'state_full', 'zip_code', 'country',
+             'country_full', 'birthday', 'occupation', 'company', 'vehicle', 'latitude', 'longitude'],
+    pii=['given_name', 'middle_initial', 'surname', 'street_address', 'birthday', 'latitude', 'longitude',
+         'occupation', 'company', 'vehicle']
+) }}

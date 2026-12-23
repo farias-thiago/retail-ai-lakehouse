@@ -85,6 +85,23 @@ def check_schema(cur, table: str, stage_path: str) -> None:
         raise SchemaDriftError(f"{stage_path} has columns missing from RAW.{table}: {sorted(new_columns)}")
 
 
+def ensure_all_raw_tables(cur, all_entries: list[dict], landing_dir: Path = LANDING_DIR) -> None:
+    """Create every RAW table up front from its first file, so downstream models never point at a missing table
+    (stores, for example, change for the first time weeks into the replay). Uploading a future file is harmless:
+    COPY reads only the folder of the day being loaded."""
+    first: dict[str, dict] = {}
+    for e in sorted(all_entries, key=lambda e: (e["kind"] != "seed", e["batch_date"] or "", e["path"])):
+        first.setdefault(e["table"], e)
+    for table, e in first.items():
+        if _table_exists(cur, table):
+            continue
+        folder = str(Path(e["path"]).parent)
+        cur.execute(
+            f"put 'file://{(landing_dir / e['path']).resolve()}' @{STAGE}/{folder} auto_compress=false overwrite=false"
+        )
+        ensure_raw_table(cur, table, e["path"])
+
+
 def load_files(cur, entries: list[dict], landing_dir: Path = LANDING_DIR) -> list[tuple]:
     """Upload each landing folder once, then COPY file by file (COPY skips files it already loaded)."""
     results = []
@@ -140,6 +157,7 @@ def main(argv: list[str]) -> None:
     with connect(role="RETAIL_TRANSFORMER", warehouse="RETAIL_WH", database="RETAIL") as conn:
         cur = conn.cursor()
         cur.execute(MANIFEST_DDL)
+        ensure_all_raw_tables(cur, manifest())
         load_files(cur, entries)
         refresh_reconciliation(cur)
         cur.execute(

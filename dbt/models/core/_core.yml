@@ -1,0 +1,58 @@
+version: 2
+
+models:
+  - name: dim_customer
+    description: >
+      Customer history (SCD Type 2) rebuilt per changed key from the seed snapshot and the CDC feed, so late,
+      out-of-order and duplicate events land in the right place. Erasure requests close the history with a
+      version that keeps the non-personal attributes and blanks the personal ones.
+    tests:
+      - scd2_valid_history: {key: customer_key}
+    columns:
+      - name: version_sk
+        description: Surrogate key of the version (business key + valid_from + event id).
+        tests: [unique, not_null]
+      - name: customer_key
+        tests: [not_null]
+      - name: valid_from
+        description: Event time the version started (1900-01-01 for the snapshot version).
+        tests: [not_null]
+      - name: valid_to
+        description: Exclusive end; null for the current version.
+      - name: is_deleted
+        description: True for the version opened by an erasure request.
+  - name: dim_product
+    description: Product history (SCD Type 2); price, cost and sub-category changes open new versions.
+    tests:
+      - scd2_valid_history: {key: product_key}
+    columns:
+      - name: version_sk
+        tests: [unique, not_null]
+  - name: dim_store
+    description: Store history (SCD Type 2); closures and resizes open new versions.
+    tests:
+      - scd2_valid_history: {key: store_key}
+    columns:
+      - name: version_sk
+        tests: [unique, not_null]
+  - name: fact_sales
+    description: >
+      One row per order line, joined to the customer, product and store versions valid on the order date.
+      Lines are re-resolved when a late change rebuilds the history they point to.
+    tests:
+      - unique_combination: {columns: [order_key, line_number]}
+    columns:
+      - name: customer_version_sk
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_customer'), field: version_sk}
+      - name: product_version_sk
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_product'), field: version_sk}
+      - name: store_version_sk
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_store'), field: version_sk}
+      - name: usd_to_local_rate
+        tests: [not_null]

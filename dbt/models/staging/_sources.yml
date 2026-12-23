@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: raw
+    database: RETAIL
+    schema: RAW
+    description: Files as landed. Every row keeps its source file, row number and load time.
+    tables:
+      - name: customer
+        description: Contoso customers as of the seed load (2023-12-31).
+      - name: product
+      - name: store
+      - name: date
+      - name: currency_exchange
+      - name: orders
+        description: Seed orders plus one file per replay day.
+      - name: order_rows
+      - name: customer_changes
+        description: CDC feed with full after-images; may contain late, out-of-order and duplicate deliveries.
+      - name: product_changes
+      - name: store_changes
+      - name: loyalty_signups
+        description: Loyalty program sign-ups typed by customers; the input of entity resolution.
+      - name: reviews
+        description: Free-text product reviews in English, Spanish, French and German.

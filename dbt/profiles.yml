@@ -1,0 +1,16 @@
+# Credentials come from environment variables set by scripts/dbt.sh, which reads the personal Snowflake config.
+retail_lakehouse:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('RETAIL_SF_ACCOUNT') }}"
+      user: "{{ env_var('RETAIL_SF_USER') }}"
+      private_key_path: "{{ env_var('RETAIL_SF_PRIVATE_KEY') }}"
+      authenticator: snowflake_jwt
+      role: RETAIL_TRANSFORMER
+      warehouse: RETAIL_WH
+      database: RETAIL
+      schema: CORE
+      threads: 4
+      query_tag: retail_lakehouse_dbt
