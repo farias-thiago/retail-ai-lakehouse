@@ -10,3 +10,6 @@ dbt/dbt_packages/
 .env
 *.p8
 .DS_Store
+
+# Fabric environment ids written by fabric/bootstrap.py (personal tenant)
+fabric/environment.json

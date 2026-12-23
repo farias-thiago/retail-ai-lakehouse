@@ -1,4 +1,4 @@
-{{ config(grants={'select': ['RETAIL_FABRIC_MIRROR']}) }}
+{{ config(grants={'select': ['RETAIL_FABRIC_MIRROR']}, post_hook="{{ enable_change_tracking() }}") }}
 {#
   The customer dimension Microsoft Fabric mirrors: every column of dim_customer except the ones with meta.pii, plus
   an age band derived from the birth date (the birth date itself does not leave Snowflake).

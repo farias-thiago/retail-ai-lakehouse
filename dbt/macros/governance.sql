@@ -71,3 +71,6 @@
         where s.store_key = {{ store_key }} and is_role_in_session(a.role_name)
     ))
 {% endmacro %}
+
+{# Publish tables are mirrored to Fabric through table streams, which need change tracking on the table. #}
+{% macro enable_change_tracking() %}alter table {{ this }} set change_tracking = true{% endmacro %}

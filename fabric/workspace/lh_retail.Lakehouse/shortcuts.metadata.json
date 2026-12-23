@@ -1,0 +1,74 @@
+[
+  {
+    "name": "fact_sales",
+    "path": "/Tables",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "workspaceId": "{{WORKSPACE_ID}}",
+        "itemId": "{{MIRROR_ID}}",
+        "path": "Tables/CORE/FACT_SALES"
+      }
+    }
+  },
+  {
+    "name": "dim_product",
+    "path": "/Tables",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "workspaceId": "{{WORKSPACE_ID}}",
+        "itemId": "{{MIRROR_ID}}",
+        "path": "Tables/CORE/DIM_PRODUCT"
+      }
+    }
+  },
+  {
+    "name": "dim_store",
+    "path": "/Tables",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "workspaceId": "{{WORKSPACE_ID}}",
+        "itemId": "{{MIRROR_ID}}",
+        "path": "Tables/CORE/DIM_STORE"
+      }
+    }
+  },
+  {
+    "name": "dim_customer",
+    "path": "/Tables",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "workspaceId": "{{WORKSPACE_ID}}",
+        "itemId": "{{MIRROR_ID}}",
+        "path": "Tables/MARTS/DIM_CUSTOMER_PUBLIC"
+      }
+    }
+  },
+  {
+    "name": "fct_reviews",
+    "path": "/Tables",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "workspaceId": "{{WORKSPACE_ID}}",
+        "itemId": "{{MIRROR_ID}}",
+        "path": "Tables/MARTS/FCT_REVIEWS"
+      }
+    }
+  },
+  {
+    "name": "fct_review_aspects",
+    "path": "/Tables",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "workspaceId": "{{WORKSPACE_ID}}",
+        "itemId": "{{MIRROR_ID}}",
+        "path": "Tables/MARTS/FCT_REVIEW_ASPECTS"
+      }
+    }
+  }
+]

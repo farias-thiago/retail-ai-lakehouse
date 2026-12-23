@@ -1,0 +1,68 @@
+{
+  "properties": {
+    "source": {
+      "type": "Snowflake",
+      "typeProperties": {
+        "connection": "{{SNOWFLAKE_CONNECTION_ID}}",
+        "database": "RETAIL"
+      }
+    },
+    "target": {
+      "type": "MountedRelationalDatabase",
+      "typeProperties": {
+        "defaultSchema": "dbo",
+        "format": "Delta"
+      }
+    },
+    "mountedTables": [
+      {
+        "source": {
+          "typeProperties": {
+            "schemaName": "CORE",
+            "tableName": "FACT_SALES"
+          }
+        }
+      },
+      {
+        "source": {
+          "typeProperties": {
+            "schemaName": "CORE",
+            "tableName": "DIM_PRODUCT"
+          }
+        }
+      },
+      {
+        "source": {
+          "typeProperties": {
+            "schemaName": "CORE",
+            "tableName": "DIM_STORE"
+          }
+        }
+      },
+      {
+        "source": {
+          "typeProperties": {
+            "schemaName": "MARTS",
+            "tableName": "DIM_CUSTOMER_PUBLIC"
+          }
+        }
+      },
+      {
+        "source": {
+          "typeProperties": {
+            "schemaName": "MARTS",
+            "tableName": "FCT_REVIEWS"
+          }
+        }
+      },
+      {
+        "source": {
+          "typeProperties": {
+            "schemaName": "MARTS",
+            "tableName": "FCT_REVIEW_ASPECTS"
+          }
+        }
+      }
+    ]
+  }
+}

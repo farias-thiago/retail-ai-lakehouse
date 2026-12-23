@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Lakehouse",
+    "displayName": "lh_retail",
+    "description": "Shortcuts to the Snowflake mirror plus the forecast tables; source of the Direct Lake model"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "6f1b2c3d-4e5f-4a60-8b71-9c0d1e2f3a02"
+  }
+}
