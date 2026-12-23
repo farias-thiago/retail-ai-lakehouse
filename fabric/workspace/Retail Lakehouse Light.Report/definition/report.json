@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.0.0/schema.json",
+  "themeCollection": {
+    "baseTheme": {
+      "name": "CY24SU10",
+      "reportVersionAtImport": {
+        "visual": "2.0.0",
+        "report": "3.0.0",
+        "page": "2.0.0"
+      },
+      "type": "SharedResources"
+    },
+    "customTheme": {
+      "name": "RetailLight.json",
+      "reportVersionAtImport": {
+        "visual": "2.0.0",
+        "report": "3.0.0",
+        "page": "2.0.0"
+      },
+      "type": "RegisteredResources"
+    }
+  },
+  "resourcePackages": [
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        {
+          "name": "bg_sales.png",
+          "path": "bg_sales.png",
+          "type": "Image"
+        },
+        {
+          "name": "bg_loyalty.png",
+          "path": "bg_loyalty.png",
+          "type": "Image"
+        },
+        {
+          "name": "bg_reviews.png",
+          "path": "bg_reviews.png",
+          "type": "Image"
+        },
+        {
+          "name": "bg_forecast.png",
+          "path": "bg_forecast.png",
+          "type": "Image"
+        },
+        {
+          "name": "RetailLight.json",
+          "path": "RetailLight.json",
+          "type": "CustomTheme"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "useStylableVisualContainerHeader": true,
+    "defaultDrillFilterOtherVisuals": true
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Retail Lakehouse (light)",
+    "description": "Sales, loyalty (entity resolution), review intelligence and demand forecast"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "0c7e9a21-5b3d-4f86-9e12-7a4b6c8d2f19"
+  }
+}

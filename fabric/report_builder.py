@@ -3,7 +3,7 @@
 The report is code. Each page is declared once (KPI cards, panels, slicers) and that declaration drives both:
   - the page background: HTML rendered to a 2x PNG (sidebar with labeled navigation, header with breadcrumb, KPI
     card frames, panel frames and titles), the usual technique for designed Power BI reports;
-  - the visuals placed on top of it, transparent, styled by a dark custom theme (RetailDark.json).
+  - the visuals placed on top of it, transparent, styled by a custom theme (RetailDark.json or RetailLight.json).
 
 Design ("analytics workspace"): one data color (blue), prior year and baselines in gray, green and red only for
 good and bad. KPI cards show the value, its context, a weekly sparkline, and two comparisons: YoY (same dates one
@@ -11,18 +11,37 @@ year earlier) and QoQ (the last quarter in the selection against the one before,
 Positive vs negative review mentions use blue vs red, not green vs red, which deuteranopes cannot tell apart
 (scripts/validate_palette.js: blue/red passes on both surfaces, green/red fails).
 
-    python fabric/report_builder.py              # writes the PBIR files and renders the backgrounds
+    python fabric/report_builder.py              # writes both reports (dark and light) and renders the backgrounds
     python fabric/report_builder.py --no-render  # PBIR only (keeps the committed PNGs)
+
+The same declaration builds two reports: "Retail Lakehouse" (dark) and "Retail Lakehouse (light)". The palette is
+chosen when the module loads (REPORT_THEME), because the page declarations below capture colors at import; the
+dark build re-runs this script with REPORT_THEME=light for the second report.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
-OUT = Path(__file__).parent / "workspace" / "Retail Lakehouse.Report"
+THEME = os.environ.get("REPORT_THEME", "dark")
+REPORTS = {
+    # theme: (folder, display name, logicalId, theme file)
+    "dark": ("Retail Lakehouse.Report", "Retail Lakehouse", "6f1b2c3d-4e5f-4a60-8b71-9c0d1e2f3a05", "RetailDark"),
+    "light": (
+        "Retail Lakehouse Light.Report",
+        "Retail Lakehouse (light)",
+        "0c7e9a21-5b3d-4f86-9e12-7a4b6c8d2f19",
+        "RetailLight",
+    ),
+}
+FOLDER, DISPLAY_NAME, LOGICAL_ID, THEME_NAME = REPORTS[THEME]
+OUT = Path(__file__).parent / "workspace" / FOLDER
 SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition"
 VERSION_AT_IMPORT = {"visual": "2.0.0", "report": "3.0.0", "page": "2.0.0"}
 W = 1280
@@ -30,12 +49,41 @@ SIDEBAR, HEADER = 200, 58
 CX, CW = 220, 1040  # content column
 GAP = 16
 
-# Surfaces and inks.
-BG, SIDE, PANEL, LINE = "#101214", "#141619", "#191c20", "#2b3037"
-INK, MUTED, TRACK = "#e8eaed", "#a0aab7", "#252a31"
-# Data colors: one data hue, a gray for comparisons, red for negative; green and red for good and bad deltas.
-BLUE, GRAY, RED, GOOD, BAD = "#648ceb", "#687382", "#e16b73", "#36b58a", "#e16b73"
-ACTUAL = "#e8eaed"
+# Surfaces, inks and data colors per theme. One data hue (blue), a gray for comparisons, red for negative, green and
+# red for good and bad deltas (always with an arrow). The light steps are darker so they keep contrast on white.
+PALETTES = {
+    "dark": {
+        "surfaces": ("#101214", "#141619", "#191c20", "#2b3037"),
+        "inks": ("#e8eaed", "#a0aab7", "#252a31"),
+        "data": ("#648ceb", "#687382", "#e16b73", "#36b58a", "#e16b73"),
+        "actual": "#e8eaed",
+        "extra": "#c9a45c",
+        "grid": "#2a2f37",
+        "total_bg": "#1f2328",
+        "accent_bg": "#253044",
+        "accent_fg": "#b8ceff",
+        "logo_bg": "#29364c",
+        "logo_fg": "#a8c1ff",
+    },
+    "light": {
+        "surfaces": ("#f5f6f8", "#ffffff", "#ffffff", "#dfe3e8"),
+        "inks": ("#20252c", "#5f6b7a", "#e9ecf0"),
+        "data": ("#416dc4", "#8a94a3", "#b33b49", "#087b59", "#b33b49"),
+        "actual": "#20252c",
+        "extra": "#a67c1f",
+        "grid": "#e3e7ec",
+        "total_bg": "#eef1f4",
+        "accent_bg": "#e6edfb",
+        "accent_fg": "#2f55a4",
+        "logo_bg": "#e6edfb",
+        "logo_fg": "#2f55a4",
+    },
+}
+_P = PALETTES[THEME]
+BG, SIDE, PANEL, LINE = _P["surfaces"]
+INK, MUTED, TRACK = _P["inks"]
+BLUE, GRAY, RED, GOOD, BAD = _P["data"]
+ACTUAL = _P["actual"]
 FONT = "'Segoe UI', wf_segoe-ui_normal, helvetica, arial, sans-serif"
 FONT_SEMIBOLD = "'Segoe UI Semibold', wf_segoe-ui_semibold, helvetica, arial, sans-serif"
 
@@ -262,7 +310,7 @@ def heat_rule(field: dict) -> dict:
                                     "value": {"Literal": {"Value": "-0.5D"}},
                                 },
                                 "mid": {
-                                    "color": {"Literal": {"Value": "'#2a2f37'"}},
+                                    "color": {"Literal": {"Value": f"'{_P['grid']}'"}},
                                     "value": {"Literal": {"Value": "0D"}},
                                 },
                                 "max": {
@@ -745,8 +793,8 @@ def theme() -> dict:
         "showAxisTitle": False,
     }
     return {
-        "name": "RetailDark",
-        "dataColors": [BLUE, GRAY, RED, GOOD, "#c9a45c"],
+        "name": THEME_NAME,
+        "dataColors": [BLUE, GRAY, RED, GOOD, _P["extra"]],
         "background": BG,
         "foreground": INK,
         "tableAccent": LINE,
@@ -799,7 +847,9 @@ def theme() -> dict:
                             "fontSize": 10,
                         }
                     ],
-                    "total": [{"fontColor": {"solid": {"color": INK}}, "backColor": {"solid": {"color": "#1f2328"}}}],
+                    "total": [
+                        {"fontColor": {"solid": {"color": INK}}, "backColor": {"solid": {"color": _P["total_bg"]}}}
+                    ],
                 }
             },
             "pivotTable": {
@@ -820,7 +870,7 @@ def theme() -> dict:
                         }
                     ],
                     "subTotals": [
-                        {"fontColor": {"solid": {"color": INK}}, "backColor": {"solid": {"color": "#1f2328"}}}
+                        {"fontColor": {"solid": {"color": INK}}, "backColor": {"solid": {"color": _P["total_bg"]}}}
                     ],
                 }
             },
@@ -851,7 +901,7 @@ def background_html(page: dict, positions: list, height: int) -> str:
         x, y, w, h = nav_slot(i)
         active = name == page["name"]
         style = f"left:{x}px;top:{y}px;width:{w}px;height:{h}px;" + (
-            "background:#253044;color:#b8ceff;" if active else ""
+            f"background:{_P['accent_bg']};color:{_P['accent_fg']};" if active else ""
         )
         nav.append(
             f'<div class="nav" style="{style}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
@@ -889,7 +939,7 @@ body{{width:{W}px;height:{height}px;overflow:hidden;position:relative;background
   font-family:'Segoe UI','Inter',-apple-system,'Helvetica Neue',Arial,sans-serif}}
 .side{{position:absolute;left:0;top:0;width:{SIDEBAR}px;height:{height}px;background:{SIDE};border-right:1px solid {LINE}}}
 .brand{{position:absolute;left:20px;top:22px;display:flex;gap:11px;align-items:center;font-weight:700;font-size:15px}}
-.brand .logo{{background:#29364c;color:#a8c1ff;border-radius:9px;padding:8px;font-size:12px}}
+.brand .logo{{background:{_P["logo_bg"]};color:{_P["logo_fg"]};border-radius:9px;padding:8px;font-size:12px}}
 .brand small{{display:block;font-size:10px;font-weight:400;color:{MUTED}}}
 .eyebrow{{position:absolute;left:22px;top:98px;font-size:9px;letter-spacing:1.5px;color:{MUTED};font-weight:700}}
 .nav{{position:absolute;border-radius:7px;display:flex;align-items:center;gap:10px;padding:0 10px;color:{MUTED};font-size:12.5px}}
@@ -999,17 +1049,17 @@ def main() -> None:
             (resources / name).write_bytes(data)
     else:
         render_backgrounds(resources)
-    write(resources / "RetailDark.json", theme())
+    write(resources / f"{THEME_NAME}.json", theme())
     write(
         OUT / ".platform",
         {
             "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
             "metadata": {
                 "type": "Report",
-                "displayName": "Retail Lakehouse",
+                "displayName": DISPLAY_NAME,
                 "description": "Sales, loyalty (entity resolution), review intelligence and demand forecast",
             },
-            "config": {"version": "2.0", "logicalId": "6f1b2c3d-4e5f-4a60-8b71-9c0d1e2f3a05"},
+            "config": {"version": "2.0", "logicalId": LOGICAL_ID},
         },
     )
     write(
@@ -1022,7 +1072,7 @@ def main() -> None:
     )
     write(d / "version.json", {"$schema": f"{SCHEMA}/versionMetadata/1.0.0/schema.json", "version": "2.0.0"})
     items = [{"name": f"bg_{p['name']}.png", "path": f"bg_{p['name']}.png", "type": "Image"} for p in PAGES]
-    items.append({"name": "RetailDark.json", "path": "RetailDark.json", "type": "CustomTheme"})
+    items.append({"name": f"{THEME_NAME}.json", "path": f"{THEME_NAME}.json", "type": "CustomTheme"})
     write(
         d / "report.json",
         {
@@ -1034,7 +1084,7 @@ def main() -> None:
                     "type": "SharedResources",
                 },
                 "customTheme": {
-                    "name": "RetailDark.json",
+                    "name": f"{THEME_NAME}.json",
                     "reportVersionAtImport": VERSION_AT_IMPORT,
                     "type": "RegisteredResources",
                 },
@@ -1095,7 +1145,11 @@ def main() -> None:
         total += len(visuals)
         for v in visuals:
             write(d / "pages" / spec["name"] / "visuals" / v["name"] / "visual.json", v)
-    print(f"report written: {len(PAGES)} pages, {total} visuals")
+    print(f"{DISPLAY_NAME} written: {len(PAGES)} pages, {total} visuals")
+    if THEME == "dark":
+        subprocess.run(
+            [sys.executable, __file__, *sys.argv[1:]], env=os.environ | {"REPORT_THEME": "light"}, check=True
+        )
 
 
 if __name__ == "__main__":
