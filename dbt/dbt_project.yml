@@ -12,6 +12,8 @@ clean-targets: ["target", "dbt_packages"]
 models:
   retail_lakehouse:
     +persist_docs: {relation: true, columns: true}
+    # Permanent tables: Fabric mirroring skips transient tables, and they get Time Travel + Fail-safe.
+    +transient: false
     staging:
       +schema: STAGING
       +materialized: view

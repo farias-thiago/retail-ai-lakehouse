@@ -7,7 +7,7 @@ no-op; the reconciliation then proves that every row of every file in the manife
 Usage:
     python -m retail_lakehouse.load seed              # reference tables + orders up to the cutoff
     python -m retail_lakehouse.load batch 2024-01-01  # one replay day
-    python -m retail_lakehouse.load replay 2024-01-07 # every replay day up to a date
+    python -m retail_lakehouse.load replay 2024-01-02 2024-01-07  # a range of replay days
 """
 
 from __future__ import annotations
@@ -150,8 +150,8 @@ def main(argv: list[str]) -> None:
     entries = [e for e in manifest() if e["kind"] == ("batch" if kind == "replay" else kind)]
     if kind == "batch":
         entries = [e for e in entries if e["batch_date"] == argv[1]]
-    elif kind == "replay":  # every day up to and including the given date
-        entries = [e for e in entries if e["batch_date"] <= argv[1]]
+    elif kind == "replay":  # every day in [first, last]
+        entries = [e for e in entries if argv[1] <= e["batch_date"] <= argv[2]]
     if not entries:
         raise SystemExit(f"nothing to load for {argv}")
     with connect(role="RETAIL_TRANSFORMER", warehouse="RETAIL_WH", database="RETAIL") as conn:
