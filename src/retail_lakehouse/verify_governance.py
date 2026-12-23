@@ -1,8 +1,8 @@
 """Prove the governance rules by querying as each role.
 
     1. Classification: the PII tags on CORE.DIM_CUSTOMER are exactly the columns declared with meta.pii.
-    2. Masking: as RETAIL_ANALYST every PII value in SECURE.DIM_CUSTOMER equals the expected masked form of the raw
-       value (recomputed here in Python); as RETAIL_PII_READER it equals the raw value.
+    2. Masking: as RETAIL_ANALYST every PII value of every customer version in SECURE.DIM_CUSTOMER equals the
+       expected masked form of the raw value (recomputed here in Python); as RETAIL_PII_READER, the raw value.
     3. Rows: each analyst role sees, in SECURE.FACT_SALES, exactly the order lines of the store countries mapped to
        it, with the same counts as CORE.
     4. Access: readers cannot query RAW, STAGING, CORE or AI; the Fabric mirror role cannot query CORE.DIM_CUSTOMER
@@ -17,14 +17,13 @@ user, and this user holds all of them, which would make every check pass for the
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 import yaml
 
 from retail_lakehouse.prompts import ROOT
 from retail_lakehouse.sf import connect
 
-SAMPLE = 3000
 REGIONS = {"RETAIL_ANALYST_EU": {"DE", "FR", "GB", "IT", "NL"}, "RETAIL_ANALYST_NA": {"US", "CA"}}
 MIRROR_TABLES = [
     "CORE.FACT_SALES",
@@ -57,7 +56,8 @@ def mask(value, kind: str):
     if kind == "birth_date":
         return date(value.year, 1, 1)
     if kind == "geo":
-        return round(Decimal(value), 1)
+        # Snowflake ROUND sends ties away from zero (-17.65 -> -17.7); Python's round sends them to even.
+        return Decimal(value).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
     return "***"
 
 
@@ -102,19 +102,12 @@ def main() -> None:
         # 2. Masking
         cols = sorted(pii)
         raw = {
-            r[0]: r[1:]
-            for r in cur.execute(
-                f"select version_sk, {', '.join(cols)} from CORE.DIM_CUSTOMER sample ({SAMPLE} rows)"
-            ).fetchall()
+            r[0]: r[1:] for r in cur.execute(f"select version_sk, {', '.join(cols)} from CORE.DIM_CUSTOMER").fetchall()
         }
         keys = list(raw)
         for role, expect_raw in [("RETAIL_ANALYST", False), ("RETAIL_PII_READER", True)]:
             _session(cur, role)
-            seen = cur.execute(
-                f"select version_sk, {', '.join(cols)} from SECURE.DIM_CUSTOMER "
-                "where version_sk in (select value from table(flatten(parse_json(%s))))",
-                (str(keys).replace("'", '"'),),
-            ).fetchall()
+            seen = cur.execute(f"select version_sk, {', '.join(cols)} from SECURE.DIM_CUSTOMER").fetchall()
             wrong = 0
             for row in seen:
                 for i, c in enumerate(cols):

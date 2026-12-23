@@ -45,5 +45,7 @@ def test_governance_mask_twin_matches_the_dbt_rules():
     assert mask("ann@example.com", "email") == "a***@example.com"
     assert mask(date(1980, 7, 14), "birth_date") == date(1980, 1, 1)
     assert mask(Decimal("51.50734"), "geo") == Decimal("51.5")
+    assert mask(Decimal("-17.65"), "geo") == Decimal("-17.7")  # ties away from zero, like Snowflake ROUND
+    assert mask(Decimal("43.65"), "geo") == Decimal("43.7")
     assert mask("Engineer", "personal") == "***"
     assert mask(None, "name") is None
