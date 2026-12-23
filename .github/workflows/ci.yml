@@ -1,0 +1,26 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - name: Lint
+        run: uv run ruff check src tests && uv run ruff format --check src tests
+      - name: Unit tests
+        run: uv run pytest -q
+      - name: dbt parse (no connection; the profile only needs placeholders)
+        env:
+          RETAIL_SF_ACCOUNT: ci
+          RETAIL_SF_USER: ci
+          RETAIL_SF_PRIVATE_KEY: /dev/null
+        run: cd dbt && uv run dbt parse --profiles-dir .
+      - name: LLM eval gate (committed metrics vs baseline, prompt versions)
+        run: uv run python -m retail_lakehouse.eval_gate

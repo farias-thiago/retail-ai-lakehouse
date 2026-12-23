@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: fct_reviews
+    description: One row per extracted review, with the order line it was matched to and the versions valid then.
+    columns:
+      - name: review_id
+        tests: [unique, not_null]
+      - name: customer_version_sk
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_customer'), field: version_sk}
+      - name: product_version_sk
+        description: Null when the review could not be tied to one product.
+        tests:
+          - relationships: {to: ref('dim_product'), field: version_sk}
+      - name: language
+        tests:
+          - accepted_values: {values: [en, es, fr, de]}
+  - name: fct_review_aspects
+    description: Grounded aspect opinions per review (quality, delivery, price, packaging, support).
+    tests:
+      - unique_combination: {columns: [review_id, aspect]}
+    columns:
+      - name: aspect
+        tests:
+          - accepted_values: {values: [quality, delivery, price, packaging, support]}
+      - name: sentiment
+        tests:
+          - accepted_values: {values: [positive, negative]}

@@ -1,0 +1,194 @@
+{
+  "prompt_version": "review-extract-v2",
+  "grounding_python_vs_sql_differences": 0,
+  "llm": {
+    "dev": {
+      "reviews": 738,
+      "language_accuracy": 0.9986,
+      "aspect_precision": 0.9896,
+      "aspect_recall": 0.9986,
+      "aspect_f1": 0.9941,
+      "aspect_sentiment_accuracy": 1.0,
+      "order_number_accuracy": 1.0,
+      "order_number_false_positives": 0,
+      "product_mention_accuracy": 0.9815,
+      "product_mention_false_positives": 0,
+      "grounding_rate": 0.9996,
+      "match_coverage": 0.8659,
+      "match_product_precision": 1.0,
+      "match_order_precision": 1.0,
+      "order_coverage": 0.9133,
+      "order_precision": 1.0,
+      "no_reference_reviews": 84,
+      "wrong_product_matches": 0,
+      "naive_latest_line_product_accuracy": 0.5705,
+      "by_method": {
+        "ambiguous": {
+          "reviews": 64,
+          "product_precision": 0.0,
+          "order_precision": 0.0
+        },
+        "only_candidate": {
+          "reviews": 22,
+          "product_precision": 1.0,
+          "order_precision": 1.0
+        },
+        "order_number": {
+          "reviews": 111,
+          "product_precision": 1.0,
+          "order_precision": 1.0
+        },
+        "order_number+product": {
+          "reviews": 133,
+          "product_precision": 1.0,
+          "order_precision": 1.0
+        },
+        "order_only": {
+          "reviews": 35,
+          "product_precision": 0.0,
+          "order_precision": 1.0
+        },
+        "product_mention": {
+          "reviews": 373,
+          "product_precision": 1.0,
+          "order_precision": 1.0
+        }
+      },
+      "by_language": {
+        "de": {
+          "aspect_precision": 1.0,
+          "aspect_recall": 1.0,
+          "aspect_f1": 1.0,
+          "aspect_sentiment_accuracy": 1.0,
+          "reviews": 110,
+          "language_accuracy": 1.0
+        },
+        "en": {
+          "aspect_precision": 0.9938,
+          "aspect_recall": 1.0,
+          "aspect_f1": 0.9969,
+          "aspect_sentiment_accuracy": 1.0,
+          "reviews": 511,
+          "language_accuracy": 1.0
+        },
+        "es": {
+          "aspect_precision": 0.9778,
+          "aspect_recall": 1.0,
+          "aspect_f1": 0.9888,
+          "aspect_sentiment_accuracy": 1.0,
+          "reviews": 87,
+          "language_accuracy": 1.0
+        },
+        "fr": {
+          "aspect_precision": 0.9231,
+          "aspect_recall": 0.9677,
+          "aspect_f1": 0.9449,
+          "aspect_sentiment_accuracy": 1.0,
+          "reviews": 30,
+          "language_accuracy": 0.9667
+        }
+      }
+    },
+    "test": {
+      "reviews": 2012,
+      "language_accuracy": 1.0,
+      "aspect_precision": 0.9876,
+      "aspect_recall": 1.0,
+      "aspect_f1": 0.9938,
+      "aspect_sentiment_accuracy": 0.9997,
+      "order_number_accuracy": 1.0,
+      "order_number_false_positives": 0,
+      "product_mention_accuracy": 0.9831,
+      "product_mention_false_positives": 0,
+      "grounding_rate": 1.0,
+      "match_coverage": 0.8524,
+      "match_product_precision": 1.0,
+      "match_order_precision": 1.0,
+      "order_coverage": 0.9006,
+      "order_precision": 1.0,
+      "no_reference_reviews": 272,
+      "wrong_product_matches": 0,
+      "naive_latest_line_product_accuracy": 0.5427,
+      "by_method": {
+        "ambiguous": {
+          "reviews": 200,
+          "product_precision": 0.0,
+          "order_precision": 0.0
+        },
+        "only_candidate": {
+          "reviews": 80,
+          "product_precision": 1.0,
+          "order_precision": 1.0
+        },
+        "order_number": {
+          "reviews": 264,
+          "product_precision": 1.0,
+          "order_precision": 1.0
+        },
+        "order_number+product": {
+          "reviews": 430,
+          "product_precision": 1.0,
+          "order_precision": 1.0
+        },
+        "order_only": {
+          "reviews": 97,
+          "product_precision": 0.0,
+          "order_precision": 1.0
+        },
+        "product_mention": {
+          "reviews": 941,
+          "product_precision": 1.0,
+          "order_precision": 1.0
+        }
+      },
+      "by_language": {
+        "de": {
+          "aspect_precision": 0.9925,
+          "aspect_recall": 1.0,
+          "aspect_f1": 0.9962,
+          "aspect_sentiment_accuracy": 1.0,
+          "reviews": 270,
+          "language_accuracy": 1.0
+        },
+        "en": {
+          "aspect_precision": 0.9905,
+          "aspect_recall": 1.0,
+          "aspect_f1": 0.9952,
+          "aspect_sentiment_accuracy": 0.9996,
+          "reviews": 1457,
+          "language_accuracy": 1.0
+        },
+        "es": {
+          "aspect_precision": 0.974,
+          "aspect_recall": 1.0,
+          "aspect_f1": 0.9868,
+          "aspect_sentiment_accuracy": 1.0,
+          "reviews": 203,
+          "language_accuracy": 1.0
+        },
+        "fr": {
+          "aspect_precision": 0.9565,
+          "aspect_recall": 1.0,
+          "aspect_f1": 0.9778,
+          "aspect_sentiment_accuracy": 1.0,
+          "reviews": 82,
+          "language_accuracy": 1.0
+        }
+      }
+    }
+  },
+  "ai_sentiment_baseline": {
+    "dev": {
+      "aspect_precision": 0.447,
+      "aspect_recall": 0.9847,
+      "aspect_f1": 0.6148,
+      "aspect_sentiment_accuracy": 0.9993
+    },
+    "test": {
+      "aspect_precision": 0.4515,
+      "aspect_recall": 0.9818,
+      "aspect_f1": 0.6186,
+      "aspect_sentiment_accuracy": 0.9974
+    }
+  }
+}

@@ -1,4 +1,5 @@
 {
+  "prompt_version": "er-judge-v2",
   "thresholds": {
     "auto_match_score": 8.0,
     "embedding_only_similarity": 0.8

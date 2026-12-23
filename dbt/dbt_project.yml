@@ -39,3 +39,7 @@ vars:
   er_judge_min_score: 5      # January: no true match below 6; the judge sees 5 to 8
   er_judge_top_n: 3          # at most this many candidates per sign-up go to the judge
   er_llm_max_calls_per_run: 2000
+  # Review intelligence.
+  review_extract_model: claude-haiku-4-5
+  review_llm_max_calls_per_run: 3000
+  review_match_window_days: 30  # reviews are written within weeks of delivery

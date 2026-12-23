@@ -41,3 +41,31 @@ models:
         tests:
           - not_null
           - relationships: {to: ref('dim_customer'), field: customer_key}
+  - name: ai_review_extractions
+    description: Raw LLM extraction per review text, cached by text + prompt version + model, with token counts.
+    columns:
+      - name: extraction_key
+        tests: [unique, not_null]
+      - name: extracted
+        tests: [not_null]
+  - name: ai_review_aspects
+    description: Every extracted aspect with its grounding flag (evidence found in the text).
+    tests:
+      - unique_combination: {columns: [review_id, aspect]}
+  - name: ai_review_insights
+    description: One row per review with the grounded order number and product mention.
+    columns:
+      - name: review_id
+        tests: [unique, not_null]
+  - name: ai_review_matches
+    description: The order line each review is about, and how it was decided.
+    columns:
+      - name: review_id
+        tests: [unique, not_null]
+      - name: match_method
+        tests:
+          - accepted_values:
+              values: [order_number, order_number+product, product_mention, only_candidate, order_only, ambiguous,
+                       no_candidate_lines]
+  - name: ai_review_sentiment_baseline
+    description: Cortex AI_SENTIMENT per review text with the five aspects as categories (eval baseline only).

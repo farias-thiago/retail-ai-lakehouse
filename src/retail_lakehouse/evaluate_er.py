@@ -28,6 +28,7 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
+from retail_lakehouse.prompts import current_version
 from retail_lakehouse.sf import connect
 
 TRUTH = Path("data/truth/loyalty_signups.parquet")
@@ -196,6 +197,7 @@ def main(argv: list[str] | None = None) -> None:
     diff = [k for k in sql if sql[k] != goldens["pipeline"][k]]
 
     report = {
+        "prompt_version": current_version("er"),
         "thresholds": {"auto_match_score": d.auto_match_score, "embedding_only_similarity": t_emb},
         "pipeline_vs_sql_differences": len(diff),
         "judge": judge_quality(d),
