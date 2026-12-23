@@ -1,0 +1,69 @@
+table 'Forecast Backtest'
+
+	measure 'Backtest Actual' = SUM('Forecast Backtest'[Actual Units])
+		formatString: #,0
+
+	measure 'Backtest LightGBM' = SUM('Forecast Backtest'[LightGBM])
+		formatString: #,0
+
+	measure 'Backtest Seasonal Naive' = SUM('Forecast Backtest'[Seasonal Naive])
+		formatString: #,0
+
+	/// Weighted absolute percentage error of the eight-week-ahead LightGBM forecast on the 26-week holdout
+	measure 'WAPE LightGBM' = DIVIDE(SUMX('Forecast Backtest', ABS('Forecast Backtest'[Actual Units] - 'Forecast Backtest'[LightGBM])), [Backtest Actual])
+		formatString: 0.0%
+
+	measure 'WAPE Seasonal Naive' = DIVIDE(SUMX('Forecast Backtest', ABS('Forecast Backtest'[Actual Units] - 'Forecast Backtest'[Seasonal Naive])), [Backtest Actual])
+		formatString: 0.0%
+
+	column Series
+		dataType: string
+		sourceColumn: series
+		summarizeBy: none
+
+	column Region
+		dataType: string
+		sourceColumn: region
+		summarizeBy: none
+
+	column Category
+		dataType: string
+		sourceColumn: category_name
+		summarizeBy: none
+
+	column Week
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		sourceColumn: week
+		summarizeBy: none
+
+	column 'Actual Units'
+		dataType: double
+		isHidden
+		sourceColumn: units
+		summarizeBy: none
+
+	column LightGBM
+		dataType: double
+		isHidden
+		sourceColumn: lightgbm
+		summarizeBy: none
+
+	column 'Seasonal Naive'
+		dataType: double
+		isHidden
+		sourceColumn: seasonal_naive
+		summarizeBy: none
+
+	column 'Moving Average'
+		dataType: double
+		isHidden
+		sourceColumn: moving_average
+		summarizeBy: none
+
+	partition 'Forecast Backtest' = entity
+		mode: directLake
+		source
+			entityName: forecast_backtest
+			schemaName: dbo
+			expressionSource: DatabaseQuery

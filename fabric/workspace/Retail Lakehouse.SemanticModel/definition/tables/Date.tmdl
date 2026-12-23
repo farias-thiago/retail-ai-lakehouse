@@ -1,0 +1,49 @@
+table Date
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		sourceColumn: date
+		summarizeBy: none
+
+	column Year
+		dataType: int64
+		sourceColumn: year
+		summarizeBy: none
+
+	column Quarter
+		dataType: int64
+		sourceColumn: quarter
+		summarizeBy: none
+
+	column 'Month Number'
+		dataType: int64
+		isHidden
+		sourceColumn: month_number
+		summarizeBy: none
+
+	column Month
+		dataType: string
+		sourceColumn: month
+		summarizeBy: none
+		sortByColumn: 'Month Number'
+
+	column 'Year Month'
+		dataType: string
+		sourceColumn: year_month
+		summarizeBy: none
+
+	column 'Week Start'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		sourceColumn: week_start
+		summarizeBy: none
+
+	partition Date = entity
+		mode: directLake
+		source
+			entityName: dim_date
+			schemaName: dbo
+			expressionSource: DatabaseQuery

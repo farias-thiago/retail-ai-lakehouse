@@ -1,0 +1,67 @@
+table Reviews
+
+	measure 'Review Count' = COUNTROWS(Reviews)
+		formatString: #,0
+
+	measure 'Avg Rating' = AVERAGE(Reviews[Rating])
+		formatString: 0.00
+
+	/// Reviews tied to one product by the grounded order number or product mention
+	measure 'Product Match %' = DIVIDE(CALCULATE([Review Count], Reviews[Product Matched] = TRUE()), [Review Count])
+		formatString: 0.0%
+
+	column 'Review ID'
+		dataType: string
+		isHidden
+		sourceColumn: REVIEW_ID
+		summarizeBy: none
+
+	column 'Review Date'
+		dataType: dateTime
+		isHidden
+		sourceColumn: REVIEW_DATE
+		summarizeBy: none
+
+	column 'Customer Version'
+		dataType: string
+		isHidden
+		sourceColumn: CUSTOMER_VERSION_SK
+		summarizeBy: none
+
+	column 'Product Version'
+		dataType: string
+		isHidden
+		sourceColumn: PRODUCT_VERSION_SK
+		summarizeBy: none
+
+	column Rating
+		dataType: int64
+		sourceColumn: RATING
+		summarizeBy: none
+
+	column Language
+		dataType: string
+		sourceColumn: LANGUAGE
+		summarizeBy: none
+
+	column 'Match Method'
+		dataType: string
+		sourceColumn: MATCH_METHOD
+		summarizeBy: none
+
+	column 'Product Matched'
+		dataType: boolean
+		sourceColumn: IS_PRODUCT_MATCHED
+		summarizeBy: none
+
+	column 'Order Matched'
+		dataType: boolean
+		sourceColumn: IS_ORDER_MATCHED
+		summarizeBy: none
+
+	partition Reviews = entity
+		mode: directLake
+		source
+			entityName: fct_reviews
+			schemaName: dbo
+			expressionSource: DatabaseQuery

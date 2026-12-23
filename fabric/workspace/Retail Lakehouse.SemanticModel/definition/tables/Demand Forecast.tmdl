@@ -1,0 +1,44 @@
+table 'Demand Forecast'
+
+	measure 'Forecast Units Next 8 Weeks' = SUM('Demand Forecast'[Forecast Units])
+		formatString: #,0
+
+	column Series
+		dataType: string
+		sourceColumn: series
+		summarizeBy: none
+
+	column Region
+		dataType: string
+		sourceColumn: region
+		summarizeBy: none
+
+	column Category
+		dataType: string
+		sourceColumn: category_name
+		summarizeBy: none
+
+	column Week
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		sourceColumn: week
+		summarizeBy: none
+
+	column 'Forecast Units'
+		dataType: double
+		isHidden
+		sourceColumn: forecast_units
+		summarizeBy: none
+
+	column 'Seasonal Naive Units'
+		dataType: double
+		isHidden
+		sourceColumn: seasonal_naive_units
+		summarizeBy: none
+
+	partition 'Demand Forecast' = entity
+		mode: directLake
+		source
+			entityName: demand_forecast
+			schemaName: dbo
+			expressionSource: DatabaseQuery

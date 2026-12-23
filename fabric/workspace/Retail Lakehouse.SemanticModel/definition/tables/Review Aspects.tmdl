@@ -1,0 +1,51 @@
+table 'Review Aspects'
+
+	measure 'Aspect Mentions' = COUNTROWS('Review Aspects')
+		formatString: #,0
+
+	/// (positive - negative) / mentions, from LLM-extracted aspects whose evidence was found in the text
+	measure 'Net Sentiment' = DIVIDE(SUM('Review Aspects'[Sentiment Score]), [Aspect Mentions])
+		formatString: +0.00;-0.00;0.00
+
+	measure 'Negative Mentions' = CALCULATE([Aspect Mentions], 'Review Aspects'[Sentiment] = "negative")
+		formatString: #,0
+
+	column 'Review ID'
+		dataType: string
+		isHidden
+		sourceColumn: REVIEW_ID
+		summarizeBy: none
+
+	column 'Product Version'
+		dataType: string
+		isHidden
+		sourceColumn: PRODUCT_VERSION_SK
+		summarizeBy: none
+
+	column Aspect
+		dataType: string
+		sourceColumn: ASPECT
+		summarizeBy: none
+
+	column Sentiment
+		dataType: string
+		sourceColumn: SENTIMENT
+		summarizeBy: none
+
+	column 'Sentiment Score'
+		dataType: int64
+		isHidden
+		sourceColumn: SENTIMENT_SCORE
+		summarizeBy: none
+
+	column Evidence
+		dataType: string
+		sourceColumn: EVIDENCE
+		summarizeBy: none
+
+	partition 'Review Aspects' = entity
+		mode: directLake
+		source
+			entityName: fct_review_aspects
+			schemaName: dbo
+			expressionSource: DatabaseQuery

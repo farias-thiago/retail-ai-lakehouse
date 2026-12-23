@@ -1,0 +1,31 @@
+relationship r01_sales_customer
+	fromColumn: Sales.'Customer Version'
+	toColumn: Customer.'Version SK'
+
+relationship r02_sales_product
+	fromColumn: Sales.'Product Version'
+	toColumn: Product.'Version SK'
+
+relationship r03_sales_store
+	fromColumn: Sales.'Store Version'
+	toColumn: Store.'Version SK'
+
+relationship r04_sales_date
+	fromColumn: Sales.'Order Date'
+	toColumn: Date.Date
+
+relationship r05_reviews_date
+	fromColumn: Reviews.'Review Date'
+	toColumn: Date.Date
+
+relationship r06_reviews_customer
+	fromColumn: Reviews.'Customer Version'
+	toColumn: Customer.'Version SK'
+
+relationship r07_review_aspects_reviews
+	fromColumn: 'Review Aspects'.'Review ID'
+	toColumn: Reviews.'Review ID'
+
+relationship r08_review_aspects_product
+	fromColumn: 'Review Aspects'.'Product Version'
+	toColumn: Product.'Version SK'

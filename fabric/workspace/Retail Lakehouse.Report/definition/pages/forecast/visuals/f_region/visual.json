@@ -1,0 +1,91 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "f_region",
+  "position": {
+    "x": 20,
+    "y": 490,
+    "z": 0,
+    "width": 600,
+    "height": 210
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Forecast Backtest"
+                    }
+                  },
+                  "Property": "Region"
+                }
+              },
+              "queryRef": "Forecast Backtest.Region",
+              "nativeQueryRef": "Region"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Forecast Backtest"
+                    }
+                  },
+                  "Property": "WAPE LightGBM"
+                }
+              },
+              "queryRef": "Forecast Backtest.WAPE LightGBM",
+              "nativeQueryRef": "WAPE LightGBM"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Forecast Backtest"
+                    }
+                  },
+                  "Property": "WAPE Seasonal Naive"
+                }
+              },
+              "queryRef": "Forecast Backtest.WAPE Seasonal Naive",
+              "nativeQueryRef": "WAPE Seasonal Naive"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Backtest error by region'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "f_next",
+  "position": {
+    "x": 640,
+    "y": 490,
+    "z": 0,
+    "width": 620,
+    "height": 210
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Demand Forecast"
+                    }
+                  },
+                  "Property": "Week"
+                }
+              },
+              "queryRef": "Demand Forecast.Week",
+              "nativeQueryRef": "Week"
+            }
+          ]
+        },
+        "Series": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Demand Forecast"
+                    }
+                  },
+                  "Property": "Region"
+                }
+              },
+              "queryRef": "Demand Forecast.Region",
+              "nativeQueryRef": "Region"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Demand Forecast"
+                    }
+                  },
+                  "Property": "Forecast Units Next 8 Weeks"
+                }
+              },
+              "queryRef": "Demand Forecast.Forecast Units Next 8 Weeks",
+              "nativeQueryRef": "Forecast Units Next 8 Weeks"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Forecast units, next eight weeks'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

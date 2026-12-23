@@ -1,0 +1,45 @@
+table Store
+
+	column 'Version SK'
+		dataType: string
+		isHidden
+		sourceColumn: VERSION_SK
+		summarizeBy: none
+
+	column 'Store Key'
+		dataType: int64
+		isHidden
+		sourceColumn: STORE_KEY
+		summarizeBy: none
+
+	column Store
+		dataType: string
+		sourceColumn: DESCRIPTION
+		summarizeBy: none
+
+	column 'Store Country'
+		dataType: string
+		sourceColumn: COUNTRY_NAME
+		summarizeBy: none
+
+	column 'Country Code'
+		dataType: string
+		sourceColumn: COUNTRY_CODE
+		summarizeBy: none
+
+	column State
+		dataType: string
+		sourceColumn: STATE
+		summarizeBy: none
+
+	column Status
+		dataType: string
+		sourceColumn: STATUS
+		summarizeBy: none
+
+	partition Store = entity
+		mode: directLake
+		source
+			entityName: dim_store
+			schemaName: dbo
+			expressionSource: DatabaseQuery

@@ -1,0 +1,68 @@
+table Customer
+
+	measure 'Customer Versions' = COUNTROWS(Customer)
+		formatString: #,0
+
+	/// New people found by entity resolution (no match among existing customers)
+	measure 'Golden Customers from Sign-ups' = CALCULATE(DISTINCTCOUNT(Customer[Customer Key]), Customer[Customer Key] >= 100000000)
+		formatString: #,0
+
+	column 'Version SK'
+		dataType: string
+		isHidden
+		sourceColumn: VERSION_SK
+		summarizeBy: none
+
+	column 'Customer Key'
+		dataType: int64
+		isHidden
+		sourceColumn: CUSTOMER_KEY
+		summarizeBy: none
+
+	column City
+		dataType: string
+		sourceColumn: CITY
+		summarizeBy: none
+
+	column Country
+		dataType: string
+		sourceColumn: COUNTRY_FULL
+		summarizeBy: none
+
+	column Continent
+		dataType: string
+		sourceColumn: CONTINENT
+		summarizeBy: none
+
+	column Gender
+		dataType: string
+		sourceColumn: GENDER
+		summarizeBy: none
+
+	column 'Age Band'
+		dataType: string
+		sourceColumn: AGE_BAND
+		summarizeBy: none
+
+	column 'Loyalty Member'
+		dataType: boolean
+		sourceColumn: IS_LOYALTY_MEMBER
+		summarizeBy: none
+
+	column 'Is Current'
+		dataType: boolean
+		isHidden
+		sourceColumn: IS_CURRENT
+		summarizeBy: none
+
+	column 'Change Source'
+		dataType: string
+		sourceColumn: CHANGE_SOURCE
+		summarizeBy: none
+
+	partition Customer = entity
+		mode: directLake
+		source
+			entityName: dim_customer
+			schemaName: dbo
+			expressionSource: DatabaseQuery

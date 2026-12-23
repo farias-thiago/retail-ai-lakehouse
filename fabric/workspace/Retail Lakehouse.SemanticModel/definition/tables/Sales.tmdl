@@ -1,0 +1,86 @@
+table Sales
+
+	/// Net sales in US dollars
+	measure 'Net Sales' = SUM(Sales[Net Amount USD])
+		formatString: \$#,0
+
+	measure Units = SUM(Sales[Quantity])
+		formatString: #,0
+
+	measure Orders = DISTINCTCOUNT(Sales[Order Key])
+		formatString: #,0
+
+	measure Customers = DISTINCTCOUNT(Sales[Customer Key])
+		formatString: #,0
+
+	measure 'Gross Margin %' = DIVIDE([Net Sales] - SUM(Sales[Cost Amount USD]), [Net Sales])
+		formatString: 0.0%
+
+	measure 'Avg Order Value' = DIVIDE([Net Sales], [Orders])
+		formatString: \$#,0.00
+
+	/// Share of sales made while the customer was a loyalty member (the customer version valid on the order date)
+	measure 'Loyalty Member Sales %' = DIVIDE(CALCULATE([Net Sales], Customer[Loyalty Member] = TRUE()), [Net Sales])
+		formatString: 0.0%
+
+	column 'Order Key'
+		dataType: int64
+		isHidden
+		sourceColumn: ORDER_KEY
+		summarizeBy: none
+
+	column 'Order Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		sourceColumn: ORDER_DATE
+		summarizeBy: none
+
+	column 'Customer Key'
+		dataType: int64
+		isHidden
+		sourceColumn: CUSTOMER_KEY
+		summarizeBy: none
+
+	column 'Customer Version'
+		dataType: string
+		isHidden
+		sourceColumn: CUSTOMER_VERSION_SK
+		summarizeBy: none
+
+	column 'Store Version'
+		dataType: string
+		isHidden
+		sourceColumn: STORE_VERSION_SK
+		summarizeBy: none
+
+	column 'Product Version'
+		dataType: string
+		isHidden
+		sourceColumn: PRODUCT_VERSION_SK
+		summarizeBy: none
+
+	column Quantity
+		dataType: int64
+		isHidden
+		sourceColumn: QUANTITY
+		summarizeBy: none
+
+	column 'Net Amount USD'
+		dataType: double
+		isHidden
+		sourceColumn: NET_AMOUNT_USD
+		summarizeBy: none
+
+	column 'Cost Amount USD'
+		dataType: double
+		isHidden
+		sourceColumn: COST_AMOUNT_USD
+		summarizeBy: none
+
+	partition Sales = entity
+		mode: directLake
+		source
+			entityName: fact_sales
+			schemaName: dbo
+			expressionSource: DatabaseQuery

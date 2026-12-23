@@ -5,10 +5,10 @@ Environment-specific values never live in Git. Items reference placeholders, rep
     {{MIRROR_ID}}, {{LAKEHOUSE_ID}}, ...             from the workspace itself, after the stage that creates them
     {{FORECAST_MODULE}}                              src/retail_lakehouse/forecast.py, inlined into the notebook
 Stages run in order because later items point at earlier ones (shortcuts at the mirror, the notebook at the
-lakehouse, the semantic model at the lakehouse SQL endpoint, the report at the model).
+lakehouse, the semantic model at the lakehouse SQL endpoint).
 Authentication: Azure CLI with the personal config directory (see retail_lakehouse.fabric_api).
 
-    python fabric/deploy.py [--stages mirror lakehouse compute model report]
+    python fabric/deploy.py [--stages mirror lakehouse compute bi]
 """
 
 from __future__ import annotations
@@ -29,8 +29,8 @@ STAGES = {
     "mirror": ["MirroredDatabase"],
     "lakehouse": ["Lakehouse"],
     "compute": ["Notebook", "DataPipeline"],
-    "model": ["SemanticModel"],
-    "report": ["Report"],
+    # The report points at the model by relative path, which fabric-cicd resolves only when both publish together.
+    "bi": ["SemanticModel", "Report"],
 }
 TEXT_SUFFIXES = {".json", ".py", ".tmdl", ".pbir", ".pbism", ".platform", ".ipynb"}
 
@@ -101,7 +101,10 @@ def main() -> None:
     credential = AzureCliCredential(tenant_id="FariasThiago.onmicrosoft.com")
     for stage in args.stages:
         values = placeholder_values(ws, env)
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as raw_tmp:
+            # Resolved: fabric-cicd resolves the report's byPath and compares it with the item paths it holds
+            # (on macOS /var is a link to /private/var).
+            tmp = str(Path(raw_tmp).resolve())
             render(values, Path(tmp))
             workspace = FabricWorkspace(
                 workspace_id=ws,

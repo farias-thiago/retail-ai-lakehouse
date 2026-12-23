@@ -1,0 +1,46 @@
+table Product
+
+	column 'Version SK'
+		dataType: string
+		isHidden
+		sourceColumn: VERSION_SK
+		summarizeBy: none
+
+	column 'Product Key'
+		dataType: int64
+		isHidden
+		sourceColumn: PRODUCT_KEY
+		summarizeBy: none
+
+	column Product
+		dataType: string
+		sourceColumn: PRODUCT_NAME
+		summarizeBy: none
+
+	column Brand
+		dataType: string
+		sourceColumn: BRAND
+		summarizeBy: none
+
+	column Category
+		dataType: string
+		sourceColumn: CATEGORY_NAME
+		summarizeBy: none
+
+	column Subcategory
+		dataType: string
+		sourceColumn: SUB_CATEGORY_NAME
+		summarizeBy: none
+
+	column 'List Price'
+		dataType: double
+		formatString: \$#,0.00
+		sourceColumn: PRICE
+		summarizeBy: none
+
+	partition Product = entity
+		mode: directLake
+		source
+			entityName: dim_product
+			schemaName: dbo
+			expressionSource: DatabaseQuery

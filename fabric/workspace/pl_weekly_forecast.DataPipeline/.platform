@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "DataPipeline",
+    "displayName": "pl_weekly_forecast",
+    "description": "Weekly: rerun the demand forecast on the latest mirrored sales"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "6f1b2c3d-4e5f-4a60-8b71-9c0d1e2f3a06"
+  }
+}

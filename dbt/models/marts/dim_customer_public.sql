@@ -7,7 +7,7 @@ select
     {{ public_columns('dim_customer') }},
     case
         when birthday is null then 'unknown'
-        when datediff(year, birthday, coalesce(valid_to, current_date())) < 25 then 'under 25'
+        when datediff(year, birthday, coalesce(valid_to, current_date())) < 25 then '18-24'
         when datediff(year, birthday, coalesce(valid_to, current_date())) < 40 then '25-39'
         when datediff(year, birthday, coalesce(valid_to, current_date())) < 55 then '40-54'
         when datediff(year, birthday, coalesce(valid_to, current_date())) < 70 then '55-69'

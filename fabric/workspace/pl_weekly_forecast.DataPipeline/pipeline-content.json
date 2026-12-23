@@ -1,0 +1,23 @@
+{
+  "properties": {
+    "description": "The mirror keeps the sales tables current and Direct Lake picks up new Delta versions on its own, so the only scheduled work is the forecast notebook.",
+    "activities": [
+      {
+        "name": "Run demand forecast",
+        "type": "TridentNotebook",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 120,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": "6f1b2c3d-4e5f-4a60-8b71-9c0d1e2f3a03",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        }
+      }
+    ]
+  }
+}

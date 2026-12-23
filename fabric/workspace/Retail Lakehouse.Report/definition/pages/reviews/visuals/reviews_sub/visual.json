@@ -1,0 +1,35 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "reviews_sub",
+  "position": {
+    "x": 20,
+    "y": 40,
+    "z": 0,
+    "width": 1240,
+    "height": 26
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Reviews in English, Spanish, French and German; aspects, sentiment, order number and product extracted by an LLM, kept only when the evidence appears in the text",
+                    "textStyle": {
+                      "fontSize": "10pt",
+                      "fontWeight": "normal"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
