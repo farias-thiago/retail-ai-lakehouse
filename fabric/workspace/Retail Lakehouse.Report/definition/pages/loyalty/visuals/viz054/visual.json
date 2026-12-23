@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "viz054",
   "position": {
-    "x": 758,
-    "y": 810,
+    "x": 230,
+    "y": 494,
     "z": 1000,
-    "width": 492,
-    "height": 272
+    "width": 1020,
+    "height": 252
   },
   "visual": {
     "visualType": "clusteredColumnChart",
@@ -19,14 +19,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Customer"
+                      "Entity": "Date"
                     }
                   },
-                  "Property": "Age Band"
+                  "Property": "Month"
                 }
               },
-              "queryRef": "Customer.Age Band",
-              "nativeQueryRef": "Age Band"
+              "queryRef": "Date.Month",
+              "nativeQueryRef": "Month"
             }
           ]
         },
@@ -40,11 +40,11 @@
                       "Entity": "Sales"
                     }
                   },
-                  "Property": "Customers"
+                  "Property": "Loyalty Member Sales %"
                 }
               },
-              "queryRef": "Sales.Customers",
-              "nativeQueryRef": "Customers"
+              "queryRef": "Sales.Loyalty Member Sales %",
+              "nativeQueryRef": "Loyalty Member Sales %"
             }
           ]
         }
@@ -83,7 +83,7 @@
             }
           },
           "selector": {
-            "metadata": "Sales.Customers"
+            "metadata": "Sales.Loyalty Member Sales %"
           }
         }
       ],

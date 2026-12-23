@@ -46,6 +46,11 @@
           "type": "Image"
         },
         {
+          "name": "bg_guide.png",
+          "path": "bg_guide.png",
+          "type": "Image"
+        },
+        {
           "name": "RetailDark.json",
           "path": "RetailDark.json",
           "type": "CustomTheme"

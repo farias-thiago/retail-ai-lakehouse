@@ -3,7 +3,7 @@
   "name": "nav033",
   "position": {
     "x": 12,
-    "y": 166,
+    "y": 122,
     "z": 1000,
     "width": 176,
     "height": 38
@@ -72,7 +72,7 @@
             "navigationSection": {
               "expr": {
                 "Literal": {
-                  "Value": "'loyalty'"
+                  "Value": "'sales'"
                 }
               }
             }

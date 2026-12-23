@@ -3,7 +3,7 @@
   "name": "kd022",
   "position": {
     "x": 878,
-    "y": 364,
+    "y": 340,
     "z": 1000,
     "width": 110,
     "height": 26
@@ -22,11 +22,11 @@
                       "Entity": "Sales"
                     }
                   },
-                  "Property": "Orders QoQ Text"
+                  "Property": "Orders YoY Text"
                 }
               },
-              "queryRef": "Sales.Orders QoQ Text",
-              "nativeQueryRef": "Orders QoQ Text"
+              "queryRef": "Sales.Orders YoY Text",
+              "nativeQueryRef": "Orders YoY Text"
             }
           ]
         }
@@ -53,7 +53,7 @@
                                       "Entity": "Sales"
                                     }
                                   },
-                                  "Property": "Orders QoQ %"
+                                  "Property": "Orders YoY %"
                                 }
                               },
                               "Right": {
@@ -80,7 +80,7 @@
                                       "Entity": "Sales"
                                     }
                                   },
-                                  "Property": "Orders QoQ %"
+                                  "Property": "Orders YoY %"
                                 }
                               },
                               "Right": {

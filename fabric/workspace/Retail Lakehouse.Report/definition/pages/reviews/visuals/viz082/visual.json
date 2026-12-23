@@ -2,17 +2,35 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "viz082",
   "position": {
-    "x": 230,
-    "y": 1166,
+    "x": 758,
+    "y": 494,
     "z": 1000,
-    "width": 1020,
-    "height": 232
+    "width": 492,
+    "height": 272
   },
   "visual": {
-    "visualType": "clusteredBarChart",
+    "visualType": "pivotTable",
     "query": {
       "queryState": {
-        "Category": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Review Aspects"
+                    }
+                  },
+                  "Property": "Aspect"
+                }
+              },
+              "queryRef": "Review Aspects.Aspect",
+              "nativeQueryRef": "Aspect"
+            }
+          ]
+        },
+        "Columns": {
           "projections": [
             {
               "field": {
@@ -22,77 +40,101 @@
                       "Entity": "Reviews"
                     }
                   },
-                  "Property": "Match Method"
+                  "Property": "Language"
                 }
               },
-              "queryRef": "Reviews.Match Method",
-              "nativeQueryRef": "Match Method"
+              "queryRef": "Reviews.Language",
+              "nativeQueryRef": "Language"
             }
           ]
         },
-        "Y": {
+        "Values": {
           "projections": [
             {
               "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Reviews"
+                      "Entity": "Review Aspects"
                     }
                   },
-                  "Property": "Review Count"
+                  "Property": "Net Sentiment"
                 }
               },
-              "queryRef": "Reviews.Review Count",
-              "nativeQueryRef": "Review Count"
+              "queryRef": "Review Aspects.Net Sentiment",
+              "nativeQueryRef": "Net Sentiment"
             }
           ]
         }
-      },
-      "sortDefinition": {
-        "sort": [
-          {
-            "field": {
-              "Measure": {
-                "Expression": {
-                  "SourceRef": {
-                    "Entity": "Reviews"
-                  }
-                },
-                "Property": "Review Count"
-              }
-            },
-            "direction": "Descending"
-          }
-        ]
       }
     },
     "drillFilterOtherVisuals": true,
     "objects": {
-      "dataPoint": [
+      "values": [
         {
           "properties": {
-            "defaultColor": {
+            "backColor": {
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#648ceb'"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "properties": {
-            "fill": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#648ceb'"
+                    "FillRule": {
+                      "Input": {
+                        "Measure": {
+                          "Expression": {
+                            "SourceRef": {
+                              "Entity": "Review Aspects"
+                            }
+                          },
+                          "Property": "Net Sentiment"
+                        }
+                      },
+                      "FillRule": {
+                        "linearGradient3": {
+                          "min": {
+                            "color": {
+                              "Literal": {
+                                "Value": "'#e16b73'"
+                              }
+                            },
+                            "value": {
+                              "Literal": {
+                                "Value": "-0.5D"
+                              }
+                            }
+                          },
+                          "mid": {
+                            "color": {
+                              "Literal": {
+                                "Value": "'#2a2f37'"
+                              }
+                            },
+                            "value": {
+                              "Literal": {
+                                "Value": "0D"
+                              }
+                            }
+                          },
+                          "max": {
+                            "color": {
+                              "Literal": {
+                                "Value": "'#648ceb'"
+                              }
+                            },
+                            "value": {
+                              "Literal": {
+                                "Value": "0.5D"
+                              }
+                            }
+                          },
+                          "nullColoringStrategy": {
+                            "strategy": {
+                              "Literal": {
+                                "Value": "'asZero'"
+                              }
+                            }
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -100,51 +142,14 @@
             }
           },
           "selector": {
-            "metadata": "Reviews.Review Count"
-          }
-        }
-      ],
-      "labels": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
                 }
               }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#a0aab7'"
-                    }
-                  }
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "9D"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "categoryAxis": [
-        {
-          "properties": {
-            "maxMarginFactor": {
-              "expr": {
-                "Literal": {
-                  "Value": "42D"
-                }
-              }
-            }
+            ],
+            "metadata": "Review Aspects.Net Sentiment"
           }
         }
       ]

@@ -2,7 +2,7 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "kv091",
   "position": {
-    "x": 756,
+    "x": 228,
     "y": 184,
     "z": 1000,
     "width": 232,
@@ -22,11 +22,11 @@
                       "Entity": "Forecast Backtest"
                     }
                   },
-                  "Property": "WAPE Seasonal Naive"
+                  "Property": "WAPE LightGBM"
                 }
               },
-              "queryRef": "Forecast Backtest.WAPE Seasonal Naive",
-              "nativeQueryRef": "WAPE Seasonal Naive"
+              "queryRef": "Forecast Backtest.WAPE LightGBM",
+              "nativeQueryRef": "WAPE LightGBM"
             }
           ]
         }
@@ -50,7 +50,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "26D"
+                  "Value": "30D"
                 }
               }
             },

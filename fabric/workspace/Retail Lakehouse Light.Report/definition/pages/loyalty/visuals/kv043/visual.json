@@ -2,7 +2,7 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "kv043",
   "position": {
-    "x": 756,
+    "x": 492,
     "y": 184,
     "z": 1000,
     "width": 232,
@@ -19,14 +19,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Sales"
+                      "Entity": "Customer"
                     }
                   },
-                  "Property": "Member Net Sales"
+                  "Property": "Loyalty Members"
                 }
               },
-              "queryRef": "Sales.Member Net Sales",
-              "nativeQueryRef": "Member Net Sales"
+              "queryRef": "Customer.Loyalty Members",
+              "nativeQueryRef": "Loyalty Members"
             }
           ]
         }

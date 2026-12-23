@@ -92,7 +92,9 @@ NAV = [
     ("loyalty", "Customers & loyalty", "users"),
     ("reviews", "Review intelligence", "chat"),
     ("forecast", "Demand forecast", "trend"),
+    ("guide", "Information & rules", "info"),
 ]
+ANALYTICS_PAGES = 4  # the nav lists these under ANALYTICS; the rest under KNOWLEDGE
 
 # ── PBIR expression helpers ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -735,6 +737,16 @@ PAGES = [
             ),
         ],
     },
+    {
+        "name": "guide",
+        "title": "Information & rules",
+        "subtitle": "How the report is built, what each measure means and how the comparisons work",
+        "guide": True,
+        "height": 930,
+        "slicers": [],
+        "kpis": [],
+        "panels": [],
+    },
 ]
 
 # ── layout ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -777,7 +789,11 @@ def slicer_positions(page: dict) -> list[tuple[int, int, int, int]]:
 
 
 def nav_slot(i: int) -> tuple[int, int, int, int]:
-    return (12, 122 + i * 44, SIDEBAR - 24, 38)
+    return (12, 122 + i * 44 + (40 if i >= ANALYTICS_PAGES else 0), SIDEBAR - 24, 38)
+
+
+def page_height(spec: dict) -> int:
+    return spec.get("height") or layout_panels(spec["panels"])[1]
 
 
 # ── theme ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -892,7 +908,97 @@ ICONS = {
     "users": '<circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2M17 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5"/>',
     "chat": '<path d="M21 11a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 15-4Z"/>',
     "trend": '<path d="m3 17 6-6 4 4 8-9m-6 0h6v6"/>',
+    "info": '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
 }
+
+GUIDE_STEPS = [
+    (
+        "01 / MODEL",
+        "dbt in Snowflake",
+        "Keeps SCD Type 2 history right when changes arrive late or out of order; "
+        "every order line joins the versions valid on its order date.",
+    ),
+    (
+        "02 / ENRICH",
+        "Snowflake Cortex",
+        "Resolves messy loyalty sign-ups to customers and reads reviews in four languages, inside the pipeline.",
+    ),
+    (
+        "03 / SERVE",
+        "Microsoft Fabric",
+        "Mirrors the governed tables into OneLake, forecasts demand with LightGBM and serves this Direct Lake report.",
+    ),
+]
+
+GUIDE_TERMS = [
+    (
+        "Net sales",
+        "Net amount in US dollars on each order line. Each line uses the customer, product and store "
+        "versions valid on its order date (SCD Type 2), so history is never restated.",
+    ),
+    (
+        "Gross margin and order value",
+        "Gross margin = (net sales − cost) / net sales. Orders = distinct order "
+        "numbers; average order value = net sales / orders.",
+    ),
+    (
+        "YoY · prior year",
+        "The same dates one year earlier, capped at the last sale date: 2024 has sales only "
+        "through April 20, so the prior year stops there too.",
+    ),
+    (
+        "QoQ · prior quarter",
+        "The last quarter in the selection against the one before it, over the same number "
+        "of days, so a partial quarter is never compared with a full one.",
+    ),
+    (
+        "Member share of sales",
+        "Net sales made while the customer was a loyalty member on the order date (the "
+        "customer version valid then), divided by all net sales.",
+    ),
+    (
+        "Entity resolution",
+        "Loyalty sign-ups are matched to existing customers by embeddings and fuzzy keys, with "
+        "an LLM judge for ambiguous pairs: 98.9% resolved with 0 wrong links on the labeled test months.",
+    ),
+    (
+        "Review aspects",
+        "An LLM extracts aspects and their sentiment in a JSON schema; an aspect is kept only when "
+        "its evidence is found in the review text. Negative share = negative mentions / all mentions.",
+    ),
+    (
+        "Product and order match",
+        "A review is tied to one product by a grounded order number or product "
+        "mention; order match ties it to the exact order.",
+    ),
+    (
+        "Forecast error (WAPE)",
+        "Sum of absolute errors / actual units, eight weeks ahead, over a 26-week "
+        "out-of-time holdout, per store region × category.",
+    ),
+    ("Seasonal naive", "The baseline the model has to beat: the forecast is the same week one year earlier."),
+    (
+        "Colors",
+        "Blue is the data, gray the prior year or a baseline; green and red only for good and bad changes, "
+        "always with an arrow. Positive vs negative mentions use blue vs red, which color-blind readers can tell "
+        "apart.",
+    ),
+    (
+        "Data and scope",
+        "Contoso V2 order lines (SQLBI, MIT); loyalty sign-ups and reviews are synthetic with a "
+        "known ground truth. The report reads the tables mirrored from Snowflake live, through Direct Lake.",
+    ),
+]
+
+
+def guide_html() -> str:
+    steps = "".join(f'<div class="step"><small>{k}</small><b>{t}</b><span>{x}</span></div>' for k, t, x in GUIDE_STEPS)
+    terms = "".join(f'<div class="term"><b>{t}</b><span>{x}</span></div>' for t, x in GUIDE_TERMS)
+    return (
+        f'<div class="guide"><div class="gpanel"><div class="gt">Solution at a glance</div>'
+        f'<div class="steps">{steps}</div></div>'
+        f'<div class="gpanel"><div class="gt">Metric reference</div><div class="terms">{terms}</div></div></div>'
+    )
 
 
 def background_html(page: dict, positions: list, height: int) -> str:
@@ -932,7 +1038,16 @@ def background_html(page: dict, positions: list, height: int) -> str:
         for x, y, w, h in slicer_positions(page)
     )
     crumb = next(label for n, label, _ in NAV if n == page["name"])
+    section = "Knowledge" if page.get("guide") else "Analytics"
+    knowledge_y = nav_slot(ANALYTICS_PAGES)[1] - 22
     note_y = KPI_Y + KPI_H + 14
+    note = (
+        '<div class="note">YoY compares the same dates one year earlier. QoQ compares the last quarter in the '
+        "selection with the one\nbefore, over the same number of days. — = no comparison for this measure.</div>"
+        if page["kpis"]
+        else ""
+    )
+    body = guide_html() if page.get("guide") else ""
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>
 *{{box-sizing:border-box;margin:0;padding:0}}
 body{{width:{W}px;height:{height}px;overflow:hidden;position:relative;background:{BG};color:{INK};
@@ -964,16 +1079,24 @@ h1{{position:absolute;left:{CX}px;top:76px;font-size:27px;letter-spacing:-.8px;f
 .note{{position:absolute;left:{CX}px;top:{note_y}px;font-size:11px;color:{MUTED}}}
 .pt{{position:absolute;left:18px;top:15px;font-size:14px;font-weight:600}}
 .src{{position:absolute;left:{CX}px;bottom:16px;font-size:10.5px;color:{MUTED}}}
+.guide{{position:absolute;left:{CX}px;top:150px;width:{CW}px;display:grid;gap:16px}}
+.gpanel{{background:{PANEL};border:1px solid {LINE};border-radius:10px;padding:16px 18px 18px}}
+.gt{{font-size:14px;font-weight:600;margin-bottom:12px}}
+.steps{{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}}
+.step{{border:1px solid {LINE};border-radius:8px;padding:12px 14px;display:grid;gap:3px}}
+.step small{{font-size:10px;letter-spacing:1px;color:{BLUE};font-weight:700}}.step b{{font-size:13px}}
+.step span,.term span{{font-size:11.5px;color:{MUTED};line-height:1.45}}
+.terms{{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}}
+.term{{border-top:1px solid {LINE};padding:11px 0 12px;display:grid;gap:3px}}.term b{{font-size:12.5px}}
 </style></head><body>
 <div class="side"><div class="brand"><span class="logo">RA</span><span>Retail AI<small>Lakehouse analytics</small></span></div>
-<div class="eyebrow">WORKSPACE</div>{"".join(nav)}
+<div class="eyebrow">ANALYTICS</div><div class="eyebrow" style="top:{knowledge_y}px">KNOWLEDGE</div>{"".join(nav)}
 <div class="foot">Snowflake · Microsoft Fabric<small>Power BI · Direct Lake</small></div></div>
-<div class="head"></div><div class="crumb">Analytics / <b>{crumb}</b></div>{slots}
+<div class="head"></div><div class="crumb">{section} / <b>{crumb}</b></div>{slots}
 <h1>{page["title"]}</h1><div class="sub">{page["subtitle"]}</div>
 {"".join(cards)}
-<div class="note">YoY compares the same dates one year earlier. QoQ compares the last quarter in the selection with the one
-before, over the same number of days. — = no comparison for this measure.</div>
-{"".join(panels)}
+{note}
+{"".join(panels)}{body}
 <div class="src">Live Direct Lake model over tables mirrored from Snowflake · Contoso V2 (SQLBI, MIT)</div>
 </body></html>"""
 
@@ -984,7 +1107,8 @@ def render_backgrounds(target: Path) -> None:
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
         for spec in PAGES:
-            positions, height = layout_panels(spec["panels"])
+            positions, _ = layout_panels(spec["panels"])
+            height = page_height(spec)
             page = browser.new_page(viewport={"width": W, "height": height}, device_scale_factor=2)
             page.set_content(background_html(spec, positions, height))
             page.wait_for_timeout(200)
@@ -1103,7 +1227,7 @@ def main() -> None:
     )
     total = 0
     for spec in PAGES:
-        _positions, height = layout_panels(spec["panels"])
+        height = page_height(spec)
         bg = f"bg_{spec['name']}.png"
         page = {
             "$schema": f"{SCHEMA}/page/2.0.0/schema.json",

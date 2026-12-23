@@ -3,7 +3,7 @@
   "name": "nav060",
   "position": {
     "x": 12,
-    "y": 254,
+    "y": 166,
     "z": 1000,
     "width": 176,
     "height": 38
@@ -72,7 +72,7 @@
             "navigationSection": {
               "expr": {
                 "Literal": {
-                  "Value": "'forecast'"
+                  "Value": "'loyalty'"
                 }
               }
             }

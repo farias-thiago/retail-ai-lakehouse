@@ -2,7 +2,7 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "viz030",
   "position": {
-    "x": 758,
+    "x": 230,
     "y": 810,
     "z": 1000,
     "width": 492,
@@ -19,14 +19,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Store"
+                      "Entity": "Product"
                     }
                   },
-                  "Property": "Store Country"
+                  "Property": "Category"
                 }
               },
-              "queryRef": "Store.Store Country",
-              "nativeQueryRef": "Store Country"
+              "queryRef": "Product.Category",
+              "nativeQueryRef": "Category"
             }
           ]
         },

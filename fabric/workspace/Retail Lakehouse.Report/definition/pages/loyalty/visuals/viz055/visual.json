@@ -3,7 +3,7 @@
   "name": "viz055",
   "position": {
     "x": 230,
-    "y": 1146,
+    "y": 810,
     "z": 1000,
     "width": 492,
     "height": 272
@@ -22,11 +22,11 @@
                       "Entity": "Customer"
                     }
                   },
-                  "Property": "Country"
+                  "Property": "Continent"
                 }
               },
-              "queryRef": "Customer.Country",
-              "nativeQueryRef": "Country"
+              "queryRef": "Customer.Continent",
+              "nativeQueryRef": "Continent"
             }
           ]
         },
@@ -40,11 +40,11 @@
                       "Entity": "Sales"
                     }
                   },
-                  "Property": "Member Net Sales"
+                  "Property": "Customers"
                 }
               },
-              "queryRef": "Sales.Member Net Sales",
-              "nativeQueryRef": "Member Net Sales"
+              "queryRef": "Sales.Customers",
+              "nativeQueryRef": "Customers"
             }
           ]
         }
@@ -59,7 +59,7 @@
                     "Entity": "Sales"
                   }
                 },
-                "Property": "Member Net Sales"
+                "Property": "Customers"
               }
             },
             "direction": "Descending"
@@ -100,7 +100,7 @@
             }
           },
           "selector": {
-            "metadata": "Sales.Member Net Sales"
+            "metadata": "Sales.Customers"
           }
         }
       ],
@@ -131,33 +131,6 @@
                   "Value": "9D"
                 }
               }
-            },
-            "labelDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1000000D"
-                }
-              }
-            },
-            "labelPrecision": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "valueAxis": [
-        {
-          "properties": {
-            "labelDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1000000D"
-                }
-              }
             }
           }
         }
@@ -180,7 +153,7 @@
   "filterConfig": {
     "filters": [
       {
-        "name": "no_blank_country",
+        "name": "no_blank_continent",
         "field": {
           "Column": {
             "Expression": {
@@ -188,7 +161,7 @@
                 "Entity": "Customer"
               }
             },
-            "Property": "Country"
+            "Property": "Continent"
           }
         },
         "type": "Advanced",
@@ -215,7 +188,7 @@
                                 "Source": "t"
                               }
                             },
-                            "Property": "Country"
+                            "Property": "Continent"
                           }
                         }
                       ],
