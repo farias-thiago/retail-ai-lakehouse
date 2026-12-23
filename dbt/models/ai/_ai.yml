@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: ai_identity_records
+    description: Customer versions and loyalty sign-ups, normalized, with blocking keys and the text that is embedded.
+    columns:
+      - name: record_id
+        tests: [unique, not_null]
+      - name: record_text
+        description: Built with array_construct_compact, so a missing part never nulls the whole text.
+        tests: [not_null]
+  - name: ai_record_embeddings
+    description: Embedding cache keyed by record text hash; never rebuilt by --full-refresh.
+    columns:
+      - name: text_hash
+        tests: [unique, not_null]
+      - name: embedding
+        tests: [not_null]
+  - name: ai_er_candidates
+    description: Candidate pairs per sign-up from six blocking passes, with comparison features and the match score.
+    tests:
+      - unique_combination: {columns: [signup_id, target_id]}
+  - name: ai_er_judgements
+    description: LLM judge answers for ambiguous pairs, cached by pair text + prompt version + model, with token counts.
+    columns:
+      - name: judgement_key
+        tests: [unique, not_null]
+      - name: same_person
+        tests: [not_null]
+      - name: prompt_tokens
+        tests: [not_null]
+  - name: ai_signup_resolution
+    description: One final decision per loyalty sign-up and the golden customer it belongs to.
+    columns:
+      - name: signup_id
+        tests: [unique, not_null]
+      - name: decision
+        tests:
+          - accepted_values: {values: [auto_match, judge_match, new_customer]}
+      - name: golden_customer_key
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_customer'), field: customer_key}

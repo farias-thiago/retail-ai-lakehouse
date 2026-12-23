@@ -20,6 +20,22 @@ models:
     core:
       +schema: CORE
       +materialized: table
+    ai:
+      +schema: AI
+      +materialized: table
     marts:
       +schema: MARTS
       +materialized: table
+    ops:
+      +schema: OPS
+      +materialized: view
+
+vars:
+  # Entity resolution. Thresholds were chosen on the January sign-ups only; February to April is the test period.
+  er_embed_model: snowflake-arctic-embed-m-v1.5
+  er_embedding_top_k: 5
+  er_judge_model: claude-haiku-4-5
+  er_auto_match_score: 8     # January: every pair at 8 or more was a true match
+  er_judge_min_score: 5      # January: no true match below 6; the judge sees 5 to 8
+  er_judge_top_n: 3          # at most this many candidates per sign-up go to the judge
+  er_llm_max_calls_per_run: 2000

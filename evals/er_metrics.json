@@ -1,0 +1,168 @@
+{
+  "thresholds": {
+    "auto_match_score": 8.0,
+    "embedding_only_similarity": 0.8
+  },
+  "pipeline_vs_sql_differences": 0,
+  "judge": {
+    "pairs": 1668,
+    "true_pairs": 49,
+    "said_same": 25,
+    "precision": 0.92,
+    "recall": 0.4694
+  },
+  "methods": {
+    "exact_keys": {
+      "dev": {
+        "signups": 783,
+        "accuracy": 0.6897,
+        "link_precision": 1.0,
+        "link_recall": 0.5254,
+        "wrong_links": 0,
+        "new_customer_accuracy": 1.0,
+        "repeat_pair_recall": 0.8571,
+        "repeat_pair_precision": 1.0,
+        "accuracy_by_case": {
+          "existing": 0.5249,
+          "namesake": 1.0,
+          "new_person": 1.0,
+          "repeat_signup": 0.6923,
+          "same_address": 1.0
+        },
+        "link_f1": 0.6889
+      },
+      "test": {
+        "signups": 1980,
+        "accuracy": 0.6535,
+        "link_precision": 1.0,
+        "link_recall": 0.5159,
+        "wrong_links": 0,
+        "new_customer_accuracy": 1.0,
+        "repeat_pair_recall": 0.68,
+        "repeat_pair_precision": 1.0,
+        "accuracy_by_case": {
+          "existing": 0.5195,
+          "namesake": 1.0,
+          "new_person": 1.0,
+          "repeat_signup": 0.5686,
+          "same_address": 1.0
+        },
+        "link_f1": 0.6807
+      }
+    },
+    "embedding_only": {
+      "dev": {
+        "signups": 783,
+        "accuracy": 0.931,
+        "link_precision": 0.77,
+        "link_recall": 0.9023,
+        "wrong_links": 138,
+        "new_customer_accuracy": 0.9852,
+        "repeat_pair_recall": 1.0,
+        "repeat_pair_precision": 0.8235,
+        "accuracy_by_case": {
+          "existing": 0.9046,
+          "namesake": 0.9778,
+          "new_person": 0.9848,
+          "repeat_signup": 0.8462,
+          "same_address": 1.0
+        },
+        "link_f1": 0.8309
+      },
+      "test": {
+        "signups": 1980,
+        "accuracy": 0.9051,
+        "link_precision": 0.8032,
+        "link_recall": 0.873,
+        "wrong_links": 303,
+        "new_customer_accuracy": 0.9858,
+        "repeat_pair_recall": 0.96,
+        "repeat_pair_precision": 0.7742,
+        "accuracy_by_case": {
+          "existing": 0.8763,
+          "namesake": 0.9818,
+          "new_person": 0.9948,
+          "repeat_signup": 0.8235,
+          "same_address": 0.9216
+        },
+        "link_f1": 0.8366
+      }
+    },
+    "fuzzy_score": {
+      "dev": {
+        "signups": 783,
+        "accuracy": 0.9898,
+        "link_precision": 1.0,
+        "link_recall": 0.9844,
+        "wrong_links": 0,
+        "new_customer_accuracy": 1.0,
+        "repeat_pair_recall": 1.0,
+        "repeat_pair_precision": 1.0,
+        "accuracy_by_case": {
+          "existing": 0.9841,
+          "namesake": 1.0,
+          "new_person": 1.0,
+          "repeat_signup": 1.0,
+          "same_address": 1.0
+        },
+        "link_f1": 0.9921
+      },
+      "test": {
+        "signups": 1980,
+        "accuracy": 0.9793,
+        "link_precision": 1.0,
+        "link_recall": 0.9711,
+        "wrong_links": 0,
+        "new_customer_accuracy": 1.0,
+        "repeat_pair_recall": 0.96,
+        "repeat_pair_precision": 1.0,
+        "accuracy_by_case": {
+          "existing": 0.9718,
+          "namesake": 1.0,
+          "new_person": 1.0,
+          "repeat_signup": 0.9608,
+          "same_address": 1.0
+        },
+        "link_f1": 0.9853
+      }
+    },
+    "pipeline": {
+      "dev": {
+        "signups": 783,
+        "accuracy": 0.9936,
+        "link_precision": 1.0,
+        "link_recall": 0.9902,
+        "wrong_links": 0,
+        "new_customer_accuracy": 1.0,
+        "repeat_pair_recall": 1.0,
+        "repeat_pair_precision": 1.0,
+        "accuracy_by_case": {
+          "existing": 0.9901,
+          "namesake": 1.0,
+          "new_person": 1.0,
+          "repeat_signup": 1.0,
+          "same_address": 1.0
+        },
+        "link_f1": 0.9951
+      },
+      "test": {
+        "signups": 1980,
+        "accuracy": 0.9889,
+        "link_precision": 1.0,
+        "link_recall": 0.9845,
+        "wrong_links": 0,
+        "new_customer_accuracy": 1.0,
+        "repeat_pair_recall": 1.0,
+        "repeat_pair_precision": 1.0,
+        "accuracy_by_case": {
+          "existing": 0.9848,
+          "namesake": 1.0,
+          "new_person": 1.0,
+          "repeat_signup": 0.9804,
+          "same_address": 1.0
+        },
+        "link_f1": 0.9922
+      }
+    }
+  }
+}

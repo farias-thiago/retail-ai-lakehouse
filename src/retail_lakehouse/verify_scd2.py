@@ -87,7 +87,13 @@ def actual_history(cur, e: Entity, keys: list[int]) -> dict[int, list[tuple]]:
     )
     out: dict[int, list[tuple]] = {}
     for row in cur.fetchall():
-        out.setdefault(int(row[0]), []).append((_norm(row[1]), bool(row[2]), tuple(_norm(v) for v in row[3:])))
+        version = (_norm(row[1]), bool(row[2]), tuple(_norm(v) for v in row[3:]))
+        history = out.setdefault(int(row[0]), [])
+        # Versions opened by another feed (loyalty enrollment) leave the checked attributes as they were: the CDC
+        # truth has no such step, so a version equal to the one before it on what is checked is folded into it.
+        if history and history[-1][1:] == version[1:]:
+            continue
+        history.append(version)
     return out
 
 
