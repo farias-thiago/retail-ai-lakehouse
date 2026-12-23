@@ -14,6 +14,9 @@ one resolves messy loyalty sign-ups to customers, the other turns free-text revi
 structured facts. The governed tables are mirrored into Fabric, where a notebook forecasts demand and a Direct Lake
 model feeds a Power BI report.
 
+**[Open the report](https://thiagofarias.dev/reports/retail-ai-lakehouse.html)**: a snapshot of the Power BI report's measures, with all five pages, a year
+selector and a light and a dark theme.
+
 ### At a glance
 
 | | |
@@ -335,6 +338,10 @@ check for deuteranopes.
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/powerbi-sales.png"><img src="docs/images/powerbi-sales-light.png" alt="Sales"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/powerbi-loyalty.png"><img src="docs/images/powerbi-loyalty-light.png" alt="Loyalty"></picture> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/powerbi-reviews.png"><img src="docs/images/powerbi-reviews-light.png" alt="Reviews"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/powerbi-forecast.png"><img src="docs/images/powerbi-forecast-light.png" alt="Forecast"></picture> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/powerbi-guide.png"><img src="docs/images/powerbi-guide-light.png" alt="Information and rules"></picture> | |
+
+**HTML snapshot.** [`fabric/report/build_html_report.py`](fabric/report/build_html_report.py) runs DAX on the
+semantic model and writes a self-contained HTML copy of the report, with the same pages, measures and guide; it is
+[published here](https://thiagofarias.dev/reports/retail-ai-lakehouse.html).
 
 **Fabric App.** Besides the report, [`app/`](app) is a Fabric App (Rayfin, React, Tailwind) built from Microsoft's
 Analytics template: a one-page showcase in the same type and colors as the report, where every number is a live

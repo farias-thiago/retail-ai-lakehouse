@@ -42,6 +42,8 @@ select = ["E", "F", "I", "B", "UP"]
 "fabric/workspace/**/*.ipynb" = ["F821"]
 # The page backgrounds are an HTML/CSS template inside the builder; its lines follow the CSS, not the 120 limit.
 "fabric/report_builder.py" = ["E501"]
+# Same for the HTML snapshot of the report: CSS and declarative KPI tables.
+"fabric/report/build_html_report.py" = ["E501"]
 
 [build-system]
 requires = ["hatchling"]
