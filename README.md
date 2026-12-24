@@ -14,8 +14,8 @@ one resolves messy loyalty sign-ups to customers, the other turns free-text revi
 structured facts. The governed tables are mirrored into Fabric, where a notebook forecasts demand and a Direct Lake
 model feeds a Power BI report.
 
-**[Open the report](https://thiagofarias.dev/reports/retail-ai-lakehouse.html)**: a snapshot of the Power BI report's measures, with all five pages, a year
-selector and a light and a dark theme.
+**[Open the report](https://thiagofarias.dev/reports/retail-ai-lakehouse.html)**: an interactive snapshot of the Power BI report, with filters,
+cross-filtering on click, tooltips and a light and a dark theme.
 
 ### At a glance
 
@@ -339,9 +339,16 @@ check for deuteranopes.
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/powerbi-reviews.png"><img src="docs/images/powerbi-reviews-light.png" alt="Reviews"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/powerbi-forecast.png"><img src="docs/images/powerbi-forecast-light.png" alt="Forecast"></picture> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/powerbi-guide.png"><img src="docs/images/powerbi-guide-light.png" alt="Information and rules"></picture> | |
 
-**HTML snapshot.** [`fabric/report/build_html_report.py`](fabric/report/build_html_report.py) runs DAX on the
-semantic model and writes a self-contained HTML copy of the report, with the same pages, measures and guide; it is
-[published here](https://thiagofarias.dev/reports/retail-ai-lakehouse.html).
+**Interactive HTML snapshot.** [`fabric/report/build_html_report.py`](fabric/report/build_html_report.py) runs DAX on
+the semantic model and writes a self-contained, interactive copy of the report
+([published here](https://thiagofarias.dev/reports/retail-ai-lakehouse.html)): filter bars on every page (year,
+month, store country, category, membership, continent, age band; language, rating, aspect; region), Power BI-style
+cross-filtering when you click a bar, and tooltips (Apache ECharts, embedded). Distinct counts stay exact under any
+filter: orders come from an order cube (or per-category distinct orders) and customers from a customer × period
+table, and YoY and QoQ follow the model's own period rules, including the April 20, 2024 cap. Before the page is
+written, its JavaScript runs in Node and must reproduce the model's measures on 20 KPIs across five views (2023 and
+2024 sales, loyalty, reviews, forecast), or the build stops. Each page says in a highlighted box what the AI does
+inside the pipeline.
 
 **Fabric App.** Besides the report, [`app/`](app) is a Fabric App (Rayfin, React, Tailwind) built from Microsoft's
 Analytics template: a one-page showcase in the same type and colors as the report, where every number is a live
