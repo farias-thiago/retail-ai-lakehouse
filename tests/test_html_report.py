@@ -53,3 +53,59 @@ def test_engine_core_rules():
     script = Path(__file__).with_name("js") / "engine_test.js"
     out = subprocess.run(["node", str(script), str(engine)], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
+
+
+def _health_inputs():
+    h = {
+        "loads": [
+            {"batch": "seed", "files": 7, "expected": 100, "loaded": 100, "differences": 0, "not_ok": 0},
+            {"batch": "2024-01-01", "files": 6, "expected": 10, "loaded": 10, "differences": 0, "not_ok": 0},
+        ],
+        "credits": [
+            {"day": "2026-12-23", "compute": 3.0, "cloud_services": 0.0, "ai": 6.0},
+            {"day": "2026-12-24", "compute": 0.0, "cloud_services": 1.0, "ai": 0.0},
+        ],
+        "idle_days": [
+            {
+                "day": "2026-12-24",
+                "compute": 0.0,
+                "cloud_services": 1.0,
+                "ai": 0.0,
+                "mirror_queries": 7680,
+                "mirror_cloud_services": 0.9,
+            }
+        ],  # fmt: skip
+        "ai": [{"function": "AI_COMPLETE", "model": "m", "tokens": 1000, "credits": 6.0}],
+        "dbt": [{"day": "2026-12-23", "warehouse": "W", "queries": 10, "failed": 1, "seconds": 12.4}],
+    }
+    same = {"rows_production": 5, "rows_clone": 5, "only_in_production": 0, "only_in_clone": 0}
+    rec = {"crash": {"models_finished": 2}, "after_crash": {t: dict(same) for t in html.SCD_TABLES},
+           "after_rerun": {t: dict(same) for t in html.SCD_TABLES},
+           "bench": {"XSMALL": {"seconds": 29.7}, "SMALL": {"seconds": 30.6}},
+           "billed_credits": {"RETAIL_BENCH_XSMALL": 0.039, "RETAIL_BENCH_SMALL": 0.0585}}  # fmt: skip
+    evo = {"drift": {"refused": True, "rows_loaded": 0},
+           "evolution": {"rows_loaded_with_new_column": 24}, "isolation": {"new_column_reached_staging": False},
+           "breaking": {"retype": {"failed_on_contract": True}, "drop": {"failed_on_contract": True}}}  # fmt: skip
+    return h, rec, evo
+
+
+def test_health_summary_counts_files_rows_and_ai_share():
+    s = html.health_summary(*_health_inputs())
+    assert s["kpis"][0][1:] == ("13", "110 rows · 0 differences")
+    assert s["kpis"][1][1] == "0"
+    assert s["kpis"][3][1] == "60%"  # 6 of 10 credits
+    assert s["loads"]["days"] == ["2024-01-01"]  # the seed is not a daily batch
+    assert s["idle_avg"] == 1.0
+
+
+def test_health_summary_shows_any_row_off_after_a_crash():
+    h, rec, evo = _health_inputs()
+    rec["after_rerun"]["FACT_SALES"]["only_in_clone"] = 3
+    rec["after_crash"]["DIM_STORE"]["rows_clone"] = 4  # a missing row counts even when EXCEPT finds nothing
+    assert html.health_summary(h, rec, evo)["kpis"][1][1] == "4"
+
+
+def test_health_summary_reports_a_contract_that_let_a_change_through():
+    h, rec, evo = _health_inputs()
+    evo["breaking"]["drop"]["failed_on_contract"] = False
+    assert html.health_summary(h, rec, evo)["schema"][3][1] == "Built"

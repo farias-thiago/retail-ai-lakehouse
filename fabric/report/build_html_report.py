@@ -335,6 +335,149 @@ def guide_page(generated: str) -> str:
     return page("guide", body, filters=False)
 
 
+# ── Pipeline health (HTML only): read from Snowflake and the verification results, not from the semantic model ────
+
+RESULTS = HERE.parents[1] / "docs" / "results"
+HEALTH_TITLE = ("Pipeline health",
+                "Loads, credits, recovery and schema rules · from Snowflake (load manifest, ACCOUNT_USAGE) and the "
+                "verification runs, not from the Power BI model")  # fmt: skip
+SCD_TABLES = ("DIM_CUSTOMER", "DIM_PRODUCT", "DIM_STORE", "FACT_SALES")
+
+
+def fmt_int(n: float) -> str:
+    return f"{round(n):,}"
+
+
+def health_summary(h: dict, rec: dict, evo: dict) -> dict:
+    """Everything the page shows, computed once here (pure, unit-tested)."""
+    batches = [r for r in h["loads"] if r["batch"] != "seed"]
+    files = sum(r["files"] for r in h["loads"])
+    rows = sum(r["loaded"] for r in h["loads"])
+    diffs = sum(r["differences"] for r in h["loads"]) + sum(r["not_ok"] for r in h["loads"])
+    service = {
+        "Warehouse compute": sum(c["compute"] for c in h["credits"]),
+        "AI functions": sum(c["ai"] for c in h["credits"]),
+        "Cloud services": sum(c["cloud_services"] for c in h["credits"]),
+    }
+    total = sum(service.values())
+
+    def off(stage: str) -> int:
+        """Rows on one side only, plus any row-count gap, across the CORE tables."""
+        return sum(v["only_in_production"] + v["only_in_clone"] + abs(v["rows_production"] - v["rows_clone"])
+                   for v in rec[stage].values())  # fmt: skip
+
+    xs, sm = rec["bench"]["XSMALL"], rec["bench"]["SMALL"]
+    billed = rec.get("billed_credits", {})
+    idle = h["idle_days"]
+    return {
+        "kpis": [
+            ("Files reconciled", fmt_int(files), f"{fmt_int(rows)} rows · {fmt_int(diffs)} differences"),
+            ("Rows off after a crash", fmt_int(off("after_crash") + off("after_rerun")),
+             f"dbt killed after {rec['crash']['models_finished']} models, then rerun"),
+            ("Warehouse size", "X-Small", f"Small: {sm['seconds']} s vs {xs['seconds']} s, twice the credits/hour"),
+            ("AI share of credits", f"{service['AI functions'] / total:.0%}",
+             f"{service['AI functions']:.2f} of {total:.2f} credits billed"),
+        ],  # fmt: skip
+        "loads": {"days": [r["batch"] for r in batches], "rows": [r["loaded"] for r in batches],
+                  "files": [r["files"] for r in batches], "diffs": [r["differences"] for r in batches]},  # fmt: skip
+        "service": [[k, round(v, 3)] for k, v in sorted(service.items(), key=lambda kv: kv[1])],
+        "first_day": h["credits"][0]["day"], "last_day": h["credits"][-1]["day"],
+        "ai": [[r["function"], r["model"] or "—", fmt_int(r["tokens"]), f"{r['credits']:.3f}"] for r in h["ai"]],
+        "idle": [[d["day"], fmt_int(d["mirror_queries"]), f"{d['mirror_cloud_services']:.3f}", f"{d['cloud_services']:.3f}"]
+                 for d in idle],  # fmt: skip
+        "idle_avg": sum(d["cloud_services"] for d in idle) / len(idle) if idle else 0.0,
+        "recovery": [[t, fmt_int(rec["after_crash"][t]["rows_production"]),
+                      fmt_int(rec["after_crash"][t]["only_in_production"] + rec["after_crash"][t]["only_in_clone"]),
+                      fmt_int(rec["after_rerun"][t]["only_in_production"] + rec["after_rerun"][t]["only_in_clone"])]
+                     for t in SCD_TABLES],  # fmt: skip
+        "sizing": [["X-Small", f"{xs['seconds']} s", "1", f"{billed.get('RETAIL_BENCH_XSMALL', 0):.4f}",
+                    "the crashed run and the rerun"],
+                   ["Small", f"{sm['seconds']} s", "2", f"{billed.get('RETAIL_BENCH_SMALL', 0):.4f}", "one rebuild"]],  # fmt: skip
+        "schema": [
+            ["New column, not declared", "Load refused" if evo["drift"]["refused"] else "Loaded",
+             f"{evo['drift']['rows_loaded']} rows loaded"],
+            ["New column, declared", "Column added and audited",
+             f"{evo['evolution']['rows_loaded_with_new_column']} rows; staging unchanged"
+             if not evo["isolation"]["new_column_reached_staging"] else "reached staging"],
+            ["Column retyped in a model", "Build stopped" if evo["breaking"]["retype"]["failed_on_contract"] else "Built",
+             "enforced contract"],
+            ["Column dropped from a model", "Build stopped" if evo["breaking"]["drop"]["failed_on_contract"] else "Built",
+             "enforced contract"],
+        ],  # fmt: skip
+        "dbt": [[r["day"], r["warehouse"], fmt_int(r["queries"]), fmt_int(r["failed"]), f"{r['seconds']:,.0f} s"]
+                for r in h["dbt"]],  # fmt: skip
+    }
+
+
+def table(head: list[str], rows: list[list[str]], text: tuple[int, ...] = (), wrap: bool = False) -> str:
+    """Numbers align right; the columns in `text` align left."""
+
+    def cls(i: int) -> str:
+        return ' class="t"' if i in text else ""
+
+    th = "".join(f"<th{cls(i)}>{escape(x)}</th>" for i, x in enumerate(head))
+    tr = "".join("<tr>" + "".join(f"<td{cls(i)}>{escape(str(x))}</td>" for i, x in enumerate(r)) + "</tr>"
+                 for r in rows)  # fmt: skip
+    return (f'<div class="tablewrap"><table{" class=wrap" if wrap else ""}><thead><tr>{th}</tr></thead>'
+            f"<tbody>{tr}</tbody></table></div>")
+
+
+def health_page(s: dict) -> str:
+    cards = "".join(f'<article class="kpi"><div class="kcard primary"><div class="kname">{escape(n)}</div>'
+                    f'<div class="kval">{escape(v)}</div><div class="kctx">{escape(c)}</div></div></article>'
+                    for n, v, c in s["kpis"])  # fmt: skip
+    body = (
+        f'<div class="kpis">{cards}</div><p class="note">Every number on this page is read from Snowflake or from a '
+        "verification run on a zero-copy clone; production was never touched by the tests.</p>"
+        '<div class="panels">'
+        + panel("Rows loaded per daily batch", f"Manifest vs RAW · {len(s['loads']['days'])} batches · every batch "
+                "matched its manifest", chart("h_loads", 260), wide=True)
+        + panel("Credits billed by service", f"Snowflake METERING_DAILY_HISTORY · {s['first_day']} to {s['last_day']}",
+                chart("h_service", 200))
+        + panel("AI credits by function and model", "OPS.AI_CREDITS_DAILY · the dbt guard sums these before each run",
+                table(["Function", "Model", "Tokens", "Credits"], s["ai"], text=(1,)))
+        + panel("Idle days · what Fabric mirroring costs",
+                f"No warehouse ran, yet about {s['idle_avg']:.2f} credits a day were billed: the mirroring user polls "
+                "Snowflake every 22 seconds, and cloud services are only free up to 10% of the day's compute",
+                table(["Day", "Mirror queries", "Mirror cloud services", "Billed that day"], s["idle"]))
+        + panel("Crash recovery · CORE on a clone vs production",
+                "dbt killed with SIGKILL mid-build, then rerun · rows on one side only",
+                table(["Table", "Rows", "Off after crash", "Off after rerun"], s["recovery"]))
+        + panel("Right-sizing · the CORE full rebuild",
+                "Same build on two warehouse sizes · billed credits from WAREHOUSE_METERING_HISTORY",
+                table(["Size", "Rebuild time", "Credits/hour", "Billed", "Billed for"], s["sizing"], text=(4,)))
+        + panel("Schema changes · what the pipeline does",
+                "Tested on a clone with a new reviews batch and edited copies of the dbt project",
+                table(["Change", "Result", "Detail"], s["schema"], text=(1, 2), wrap=True))
+        + panel("dbt queries in Snowflake", "QUERY_HISTORY with query tag retail_lakehouse_dbt · failures were "
+                "compile errors while developing", table(["Day", "Warehouse", "Queries", "Failed", "Elapsed"], s["dbt"], text=(1,)),
+                wide=True)
+        + "</div>"
+    )  # fmt: skip
+    t, sub = HEALTH_TITLE
+    return f'<section id="health" class="page"><header><h1>{escape(t)}</h1><p>{escape(sub)}</p></header>{body}</section>'
+
+
+HEALTH_JS = """const HEALTH_CHARTS={};
+function renderHealth(){const css=n=>getComputedStyle(document.body).getPropertyValue("--"+n).trim();
+const ink=css("ink"),muted=css("muted"),line=css("line"),blue=css("blue"),panel=css("panel");
+const tip={trigger:"axis",backgroundColor:panel,borderColor:line,textStyle:{color:ink,fontSize:12},axisPointer:{type:"shadow"}};
+const ax={axisLine:{lineStyle:{color:line}},axisLabel:{color:muted,fontSize:11},splitLine:{lineStyle:{color:line}}};
+const mk=(id,opt)=>{const el=document.getElementById(id);if(HEALTH_CHARTS[id])HEALTH_CHARTS[id].dispose();
+HEALTH_CHARTS[id]=echarts.init(el,null,{renderer:"svg"});HEALTH_CHARTS[id].setOption(opt)};
+const L=HEALTH.loads;
+mk("h_loads",{animation:false,grid:{left:56,right:12,top:12,bottom:28},tooltip:{...tip,formatter:p=>{const i=p[0].dataIndex;
+return `<b>Batch ${L.days[i]}</b><br>${L.rows[i].toLocaleString("en-US")} rows in ${L.files[i]} files<br>${L.diffs[i]} differences`}},
+xAxis:{type:"category",data:L.days,...ax,splitLine:{show:false},axisLabel:{color:muted,fontSize:11,formatter:v=>v.slice(5)}},
+yAxis:{type:"value",...ax},series:[{type:"bar",data:L.rows,itemStyle:{color:blue,borderRadius:[3,3,0,0]},barCategoryGap:"20%"}]});
+const S=HEALTH.service;
+mk("h_service",{animation:false,grid:{left:130,right:56,top:6,bottom:6},tooltip:{...tip,formatter:p=>`<b>${p[0].name}</b><br>${p[0].value.toFixed(3)} credits`},
+xAxis:{type:"value",show:false},yAxis:{type:"category",data:S.map(x=>x[0]),...ax,axisLine:{show:false},axisTick:{show:false},axisLabel:{color:ink,fontSize:12}},
+series:[{type:"bar",data:S.map(x=>x[1]),barWidth:18,itemStyle:{color:blue,borderRadius:[0,4,4,0]},
+label:{show:true,position:"right",color:ink,fontSize:12,formatter:p=>p.value.toFixed(2)}}]})}
+addEventListener("resize",()=>Object.values(HEALTH_CHARTS).forEach(c=>c.resize()));"""
+
+
 def css_vars(p: dict) -> str:
     bg, side, panel_, line = p["surfaces"]
     ink, muted, track = p["inks"]
@@ -399,7 +542,7 @@ td.bar i{position:absolute;right:10px;top:7px;bottom:7px;background:var(--blue);
 #search{width:100%;margin:4px 0 6px;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit}
 details{border-bottom:1px solid var(--line);padding:12px 0}details p{margin:6px 0 0;color:var(--muted);font-size:13px}
 summary{cursor:pointer;font-weight:600}summary::marker{color:var(--blue)}
-.page[hidden]{display:none}
+.page[hidden]{display:none}\nth.t,td.t{text-align:left}table.wrap{white-space:normal}table.wrap td{vertical-align:top}
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:800px){aside{position:static;width:auto}nav{display:flex;overflow:auto}nav button{white-space:nowrap}.navlabel,.foot{display:none}main{margin:0}.panels,.steps{grid-template-columns:1fr}.reset{margin-left:0}}
 @media(max-width:520px){.kpis{grid-template-columns:1fr}.content{padding:16px}}"""
@@ -409,12 +552,12 @@ const btn=[...document.querySelectorAll("[data-page]")];
 function show(id){document.querySelectorAll(".page").forEach(p=>p.hidden=p.id!==id);
 btn.forEach(b=>b.classList.toggle("active",b.dataset.page===id));
 const c=document.querySelector("#crumb");const b=btn.find(b=>b.dataset.page===id);
-c.innerHTML=(id==="guide"?"Knowledge":"Analytics")+" / <b>"+b.textContent.trim()+"</b>";if(SPEC.pages[id])app.show(id);scrollTo(0,0)}
+c.innerHTML=(id==="guide"?"Knowledge":id==="health"?"Operations":"Analytics")+" / <b>"+b.textContent.trim()+"</b>";if(SPEC.pages[id])app.show(id);if(id==="health")renderHealth();scrollTo(0,0)}
 btn.forEach(b=>b.onclick=()=>show(b.dataset.page));
 const q=new URLSearchParams(location.search);const t=document.querySelector("#theme");
 function label(){t.textContent=document.body.classList.contains("light")?"☾  Dark mode":"☼  Light mode"}
 if(q.get("theme")==="light")document.body.classList.add("light");label();
-t.onclick=()=>{document.body.classList.toggle("light");label();app.renderAll()};
+t.onclick=()=>{document.body.classList.toggle("light");label();app.renderAll();if(!document.querySelector("#health").hidden)renderHealth()};
 show(q.get("page")||"sales");
 const s=document.querySelector("#search");
 s.oninput=()=>{const v=s.value.trim().toLowerCase();let n=0;
@@ -548,26 +691,31 @@ def build_data(raw: dict, tops: list[dict]) -> dict:
     }  # fmt: skip
 
 
-def render(data: dict, generated: str) -> str:
+def render(data: dict, generated: str, health: dict) -> str:
+    icons = rb.ICONS | {"pulse": '<path d="M3 12h4l3-8 4 16 3-8h4"/>'}
+
     def nav_button(name, label, icon):
         return (f'<button data-page="{name}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" '
-                f'stroke-linecap="round" stroke-linejoin="round">{rb.ICONS[icon]}</svg><span>{escape(label)}</span></button>')  # fmt: skip
+                f'stroke-linecap="round" stroke-linejoin="round">{icons[icon]}</svg><span>{escape(label)}</span></button>')  # fmt: skip
 
     analytics = "".join(nav_button(*n) for n in rb.NAV[: rb.ANALYTICS_PAGES])
     knowledge = "".join(nav_button(*n) for n in rb.NAV[rb.ANALYTICS_PAGES :])
+    operations = nav_button("health", HEALTH_TITLE[0], "pulse")  # HTML only: the Power BI report has no such page
     styles = f":root{{{css_vars(rb.PALETTES['dark'])}}}body.light{{{css_vars(rb.PALETTES['light'])}}}{CSS}"
     payload = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         f"<title>Retail AI Lakehouse | Analytics workspace</title><style>{styles}</style></head><body>"
         '<aside><div class="brand"><span class="logo">RA</span><span>Retail AI<small>Lakehouse analytics</small></span></div>'
-        f'<div class="navlabel">ANALYTICS</div><nav>{analytics}</nav><div class="navlabel">KNOWLEDGE</div><nav>{knowledge}</nav>'
+        f'<div class="navlabel">ANALYTICS</div><nav>{analytics}</nav><div class="navlabel">OPERATIONS</div><nav>{operations}</nav>'
+        f'<div class="navlabel">KNOWLEDGE</div><nav>{knowledge}</nav>'
         '<div class="foot">Snowflake · Microsoft Fabric<small>Power BI · Direct Lake</small></div></aside>'
         f'<main><div class="top"><span><span class="badge">REPORT SNAPSHOT</span><span id="crumb"></span> · {generated}</span>'
         '<button id="theme"></button></div><div class="content">'
-        f"{sales_page()}{loyalty_page()}{reviews_page()}{forecast_page()}{guide_page(generated)}</div></main>"
+        f"{sales_page()}{loyalty_page()}{reviews_page()}{forecast_page()}{health_page(health)}{guide_page(generated)}</div></main>"
         f"<script>{ECHARTS.read_text()}</script><script>{ENGINE.read_text()}</script><script>{SPEC.read_text()}</script>"
-        f"<script>const DATA={payload};</script><script>{BOOT}</script></body></html>\n"
+        f"<script>const DATA={payload};const HEALTH={json.dumps(health, separators=(',', ':'))};</script>"
+        f"<script>{HEALTH_JS}</script><script>{BOOT}</script></body></html>\n"
     )  # fmt: skip
 
 
@@ -589,7 +737,9 @@ def main() -> None:
     if bad:
         raise SystemExit("the page does not reproduce the model:\n  " + "\n  ".join(bad))
     generated = datetime.now(UTC).strftime("%b %d, %Y").replace(" 0", " ")
-    args.out.write_text(render(data, generated))
+    health = health_summary(*(json.loads((RESULTS / f).read_text())
+                              for f in ("pipeline_health.json", "recovery.json", "schema_evolution.json")))
+    args.out.write_text(render(data, generated, health))
     n = len(expected_view(raw))
     print(f"wrote {args.out} ({args.out.stat().st_size / 1e6:.1f} MB); {n} KPIs in 5 views reproduce the model")
 

@@ -123,7 +123,7 @@ def finish() -> None:
         cur = conn.cursor()
         billed = dict(cur.execute(
             "select warehouse_name, sum(credits_used_compute) from snowflake.account_usage.warehouse_metering_history "
-            "where warehouse_name like 'RETAIL_BENCH_%' and start_time >= dateadd(hour, -1, %s::timestamp_tz) "
+            "where warehouse_name like 'RETAIL_BENCH_%%' and start_time >= dateadd(hour, -1, %s::timestamp_tz) "
             "group by 1", (result["started_at"],)).fetchall())  # fmt: skip
         result["billed_credits"] = {k: float(v) for k, v in billed.items()}
         cur.execute(f"drop database if exists {CLONE}")

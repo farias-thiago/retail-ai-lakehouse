@@ -15,7 +15,7 @@ structured facts. The governed tables are mirrored into Fabric, where a notebook
 model feeds a Power BI report.
 
 **[Open the report](https://thiagofarias.dev/reports/retail-ai-lakehouse.html)**: an interactive snapshot of the Power BI report, with filters,
-cross-filtering on click, tooltips and a light and a dark theme.
+cross-filtering on click, tooltips and a light and a dark theme, plus a Pipeline health page read from Snowflake.
 
 ### At a glance
 
@@ -28,7 +28,8 @@ cross-filtering on click, tooltips and a light and a dark theme.
 | **Demand forecast** | eight weeks ahead, WAPE **12.5%** vs 26.8% for a seasonal naive, on a 26-week out-of-time holdout |
 | **Governance** | PII tagged from one YAML declaration, masked by role, rows filtered by region; Fabric receives no personal column at all |
 | **Fabric** | mirrored tables match Snowflake row for row; every Power BI measure checked against Snowflake (equal) |
-| **Engineering** | Snowflake setup, dbt, Fabric items and the report are code; CI runs lint, 33 unit tests, dbt parse and an LLM eval gate |
+| **Operations** | dbt killed mid-build and rerun: **0 rows** off production; X-Small rebuilds CORE as fast as Small (29.7 s vs 30.6 s); a new column is refused unless declared, and a breaking change stops at the dbt contract |
+| **Engineering** | Snowflake setup (Terraform, 35 resources, no drift), dbt, Fabric items and the report are code; CI runs lint, 46 unit tests, dbt parse, `terraform validate` and an LLM eval gate |
 
 Every number above was measured on the data and checked against a ground truth or an independent query. The
 things that did not go as planned are written down too: a Standard-edition account without masking policies, AI
@@ -40,14 +41,15 @@ credits that the resource monitors do not see, an LLM judge that was too cautiou
 
 | Area | What is implemented |
 |---|---|
-| **Ingestion** | Seed load plus daily batches into a Snowflake stage, `COPY INTO` by column name, file manifest, row reconciliation, schema drift check |
+| **Ingestion** | Seed load plus daily batches into a Snowflake stage, `COPY INTO` by column name, file manifest, row reconciliation, schema drift check and declared schema evolution |
 | **SCD Type 2 with dbt** | History rebuilt per changed key (late, out-of-order and duplicate events), deletes as tombstones that keep facts resolvable and blank personal data, feeds that own their columns |
 | **Point-in-time facts** | `fact_sales` joins each order line to the customer, product and store versions valid on its order date, and is re-resolved when a late change rewrites history |
 | **GenAI in the pipeline** | Cortex `AI_COMPLETE` with JSON-schema output (Claude Haiku 4.5), `AI_EMBED` for blocking, prompt versions in the cache key, per-run call caps, token log |
 | **Evaluation** | Ground truth for every AI step; dev/test split in time; baselines; re-derivation of the pipeline's decisions in Python; an eval gate in CI |
 | **Governance** | PII tags, secure views that mask by role and filter rows by region, PII-free publish tables for Fabric, verified by querying as every role |
 | **Microsoft Fabric** | Snowflake mirroring with a key-pair service user, OneLake shortcuts, Spark notebook, Direct Lake semantic model (TMDL), Power BI report (PBIR), data pipeline |
-| **Engineering** | fabric-cicd deployment, setup as SQL scripts, dbt unit tests, pytest, GitHub Actions CI, a cost guardrail for AI credits |
+| **Operations** | Crash recovery proven on a zero-copy clone, warehouse right-sizing from billed credits, enforced dbt contracts on the published tables, a Pipeline health page |
+| **Engineering** | Terraform for the Snowflake account objects, fabric-cicd deployment, dbt unit tests, pytest, GitHub Actions CI, a cost guardrail for AI credits |
 
 ---
 
@@ -126,7 +128,8 @@ them, each with a ground-truth file the pipeline never reads:
 `load.py` uploads each batch to a stage and runs `COPY INTO` by column name. Snowflake skips files it already loaded,
 so a rerun is a no-op. Every file is recorded in `OPS.LOAD_MANIFEST`, and `OPS.LOAD_RECONCILIATION` compares the
 rows each file should have with the rows that landed. A file with a column the RAW table lacks fails the load instead
-of losing the column (schema drift check). Result: 673 files, 3,184,487 rows, 0 differences.
+of losing the column (schema drift check); see [Schema drift and evolution](#schema-drift-and-evolution) for how a
+new column gets in on purpose. Result: 673 files, 3,184,487 rows, 0 differences.
 
 ## SCD Type 2
 
@@ -276,9 +279,12 @@ version of the setup) and, later, a bug in itself: Python rounds ties to even, S
 
 ## Cost
 
+Billed credits from `METERING_DAILY_HISTORY`, account creation to 12/29/2026:
+
 | | Credits |
 |---|---|
-| Warehouse (XS, auto-suspend 60 s): loads, dbt, checks | 4.2 |
+| Warehouse compute (XS, auto-suspend 60 s): loads, dbt, checks, the recovery and size tests | 4.4 |
+| Cloud services, mostly the Fabric mirror polling on idle days (see below) | 0.6 |
 | Cortex `AI_COMPLETE`, Claude Haiku 4.5: 7.46M tokens over two prompt versions per use case | 6.6 |
 | Cortex `AI_SENTIMENT` (baseline only) | 0.9 |
 | Cortex `AI_EMBED`: 108k record texts | 0.1 |
@@ -291,12 +297,58 @@ its prompt version and tokens in `OPS.LLM_CALLS`.
 
 ![LLM calls](docs/images/snowflake-llm-calls.png)
 
+**An idle mirror is not free.** On days when no warehouse ran, Snowflake still billed about 0.11 credits a day. All of
+it was the Fabric mirroring user: 7,680 queries a day, a poll every 22 seconds. Cloud services are free only up to
+10% of the day's warehouse compute, and with no compute none of it is free: about 3.3 credits a month for a mirror
+of tables that change once a day. Pausing the mirror between loads, or giving it a longer interval, would remove it.
+
+## Operations
+
+The report's **Pipeline health** page shows the numbers below, read from Snowflake (load reconciliation,
+`ACCOUNT_USAGE`) and from the verification runs; `python -m retail_lakehouse.pipeline_health` collects them.
+
+**Crash recovery.** `verify_recovery` clones the database (zero-copy) and starts a full rebuild of CORE there, then
+kills dbt with `SIGKILL` once two models have finished, as a crashed or cancelled deployment would. Each model is a
+single `CREATE OR REPLACE`, so every table is either the old version or the new one, never half-written. After the
+crash and after the rerun, CORE in the clone equals production: 0 rows on either side only, for all four tables
+(109,366 customers, 2,678 products, 80 stores, 2,098,633 order lines).
+
+**Right-sizing.** The same CORE rebuild took 29.7 s on X-Small and 30.6 s on Small. A Small warehouse costs twice
+the credits per hour for no gain, because the build is a chain of dependent models, not one large scan. Billed
+credits came from `WAREHOUSE_METERING_HISTORY` hours later: 0.039 on X-Small for the crashed run and the rerun
+together, 0.0585 on Small for one rebuild (each resume bills at least a minute). The warehouse stays X-Small.
+
+**Contracts.** The six published tables, the ones Fabric mirrors, have enforced dbt contracts: every column with its
+type. A model change that retypes or drops a column fails its build before anything is written, so the mirror and the
+Power BI model never see it. The three of them built incrementally in CORE also use `on_schema_change: fail`.
+
+### Schema drift and evolution
+
+`verify_schema_evolution` runs on a clone. A new day of reviews arrives with a column nobody has seen,
+`helpful_votes`:
+
+| Change | What happens |
+|---|---|
+| New column, not declared | The load refuses the file (`COPY` would drop the column silently): 0 rows land |
+| New column, declared (`load --allow-new-columns`) | `ALTER TABLE ADD COLUMN` with the file's type, a row in `OPS.SCHEMA_CHANGES`, 24 rows loaded; older rows read NULL |
+| The new column downstream | Nothing changes: staging selects its columns, so the column waits until a model chooses to use it |
+| A published model retypes a column | The build stops on the contract |
+| A published model drops a column | The build stops on the contract |
+
+### Infrastructure as code
+
+`terraform/snowflake` manages the account objects: the warehouse, both resource monitors, seven roles and their
+hierarchy, warehouse grants, the database, eight schemas, the PII tag and the mirror's service user. They were
+created by the SQL setup first and then imported (35 resources); the plan now shows no differences, which is the drift
+check. `scripts/tf.sh` reads the credentials from the personal config, the state stays local and out of Git, and CI
+runs `terraform fmt -check` and `validate`. Tables and views stay in dbt.
+
 ## Microsoft Fabric
 
 **Mirroring.** A Snowflake service user with key-pair auth (`FABRIC_MIRROR_SVC`), a Fabric connection of type
 KeyPair created through the REST API, and a mirrored database restricted to the six publish tables. dbt enables
-change tracking on them. All six match Snowflake row for row. The mirror polls Snowflake streams every one to two
-minutes without resuming the warehouse. When dbt recreates a table, the mirror reseeds it on its own (about two
+change tracking on them. All six match Snowflake row for row. The mirror polls Snowflake every 22 seconds without
+resuming the warehouse, which still costs cloud services credits (see [Cost](#cost)). When dbt recreates a table, the mirror reseeds it on its own (about two
 minutes for 109k rows); incremental tables send only their changes.
 
 ![Mirror status](docs/images/fabric-mirror-status.png)
@@ -371,6 +423,8 @@ mirror and Direct Lake keep everything else current.
 - **`CONCAT_WS` returns NULL when any part is NULL**: every sign-up without a middle initial lost its text and its
   embedding, and blocking recall fell to 84%. Found because recall was measured separately from accuracy.
 - **A first, over-cautious judge prompt**: 0 of 8 name-only matches; v2 added name frequency.
+- **An idle mirror bills credits**: about 0.11 a day in cloud services with no warehouse running, found on the
+  metering history and traced to the mirror's user in `QUERY_HISTORY`.
 - **dbt-snowflake builds transient tables by default**, and Fabric mirroring skips transient tables: switched to
   permanent tables before mirroring.
 - **Checker bugs**: a regression test that passed without the fix, a string comparison that reported 1,233 false
@@ -387,15 +441,19 @@ src/retail_lakehouse/
   landing.py, load.py   seed/batch split, COPY INTO, manifest, reconciliation, drift check
   generate/             CDC, sign-up and review generators with ground truth
   replay.py             daily loop: load a batch, dbt build
-  verify_*.py           SCD2 vs truth, incremental vs rebuild, ER incremental, governance by role
+  verify_*.py           SCD2 vs truth, incremental vs rebuild, ER incremental, governance by role, crash recovery,
+                        schema evolution
+  pipeline_health.py    loads, credits, mirror and dbt numbers for the report's Pipeline health page
   evaluate_*.py         ER and review evaluation, baselines, re-derivation; eval_gate.py for CI
   forecast.py           weekly demand forecast and backtest
   fabric_api.py         Fabric REST client (personal Azure CLI profile)
 dbt/
   models/staging, core, ai, marts, secure, ops
   macros/               scd2_history, governance, prompts, AI budget guard
+terraform/snowflake/    warehouse, monitors, roles, grants, database, schemas, tag, service user (imported)
 fabric/
   bootstrap.py, deploy.py, report_builder.py
+  report/               interactive HTML snapshot of the report, with the Pipeline health page
   workspace/            mirrored database, lakehouse, notebook, pipeline, semantic model, report (Git format)
 app/                    Fabric App (Rayfin): live DAX showcase over the Direct Lake model
 evals/                  committed metrics and baselines
@@ -426,11 +484,20 @@ python -m retail_lakehouse.evaluate_er --check
 python -m retail_lakehouse.evaluate_reviews --check
 python -m retail_lakehouse.verify_governance
 
+# operations: crash recovery and warehouse sizes (finish hours later, once ACCOUNT_USAGE has the credits),
+# schema drift and evolution, the Pipeline health numbers, the Terraform drift check
+python -m retail_lakehouse.verify_recovery run
+python -m retail_lakehouse.verify_recovery finish
+python -m retail_lakehouse.verify_schema_evolution
+python -m retail_lakehouse.pipeline_health
+scripts/tf.sh plan -detailed-exitcode
+
 # Fabric: mirror user, workspace + connection, then every item
 scripts/snow.sh sql -f snowflake/setup/03_fabric_mirror.sql -D "mirror_public_key=..."
 python fabric/bootstrap.py
 python fabric/deploy.py
 python fabric/run_notebook.py
+python fabric/report/build_html_report.py
 
 # Fabric App: register the model (see app/fabric.example.yaml), then deploy
 cd app && npm install && npx rayfin login --tenant <tenant-id>
