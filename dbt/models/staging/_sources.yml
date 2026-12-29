@@ -2,7 +2,7 @@ version: 2
 
 sources:
   - name: raw
-    database: RETAIL
+    database: "{{ env_var('RETAIL_SF_DATABASE', 'RETAIL') }}"
     schema: RAW
     description: Files as landed. Every row keeps its source file, row number and load time.
     tables:

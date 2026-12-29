@@ -1,4 +1,6 @@
 -- Account setup for the retail AI lakehouse. Idempotent; run as ACCOUNTADMIN.
+-- Bootstrap only: terraform/snowflake now owns the warehouse, monitors, roles, database, schemas, PII tag and the
+-- Fabric mirroring user (imported from what these scripts created; `scripts/tf.sh plan` must show no changes).
 -- Cost guardrails first: the trial has $400 of credits, so every warehouse is X-Small, suspends after 60 s
 -- and sits under a resource monitor that suspends it before the credits run out.
 
@@ -23,7 +25,6 @@ ALTER WAREHOUSE IF EXISTS COMPUTE_WH SET AUTO_SUSPEND = 60 RESOURCE_MONITOR = RE
 CREATE ROLE IF NOT EXISTS RETAIL_TRANSFORMER COMMENT = 'Runs loads, dbt and Cortex steps';
 CREATE ROLE IF NOT EXISTS RETAIL_ANALYST     COMMENT = 'Reads marts; PII masked';
 CREATE ROLE IF NOT EXISTS RETAIL_PII_READER  COMMENT = 'Sees unmasked customer PII';
-GRANT ROLE RETAIL_ANALYST TO ROLE RETAIL_TRANSFORMER;
 GRANT ROLE RETAIL_TRANSFORMER TO ROLE SYSADMIN;
 GRANT ROLE RETAIL_PII_READER TO ROLE SYSADMIN;
 

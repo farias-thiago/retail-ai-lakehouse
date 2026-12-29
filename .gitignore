@@ -13,3 +13,7 @@ dbt/dbt_packages/
 
 # Fabric environment ids written by fabric/bootstrap.py (personal tenant)
 fabric/environment.json
+
+terraform/**/.terraform/
+terraform/**/*.tfstate*
+terraform/**/tfplan

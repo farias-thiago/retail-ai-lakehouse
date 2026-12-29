@@ -1,0 +1,87 @@
+{
+  "started_at": "2026-12-29T10:35:28+00:00",
+  "crash": {
+    "warehouse": "RETAIL_BENCH_XSMALL",
+    "seconds": 11.4,
+    "models_finished": 2,
+    "killed": true,
+    "exit_code": -9
+  },
+  "after_crash": {
+    "DIM_CUSTOMER": {
+      "rows_production": 109366,
+      "rows_clone": 109366,
+      "only_in_production": 0,
+      "only_in_clone": 0
+    },
+    "DIM_PRODUCT": {
+      "rows_production": 2678,
+      "rows_clone": 2678,
+      "only_in_production": 0,
+      "only_in_clone": 0
+    },
+    "DIM_STORE": {
+      "rows_production": 80,
+      "rows_clone": 80,
+      "only_in_production": 0,
+      "only_in_clone": 0
+    },
+    "FACT_SALES": {
+      "rows_production": 2098633,
+      "rows_clone": 2098633,
+      "only_in_production": 0,
+      "only_in_clone": 0
+    }
+  },
+  "rerun": {
+    "warehouse": "RETAIL_BENCH_XSMALL",
+    "seconds": 29.7,
+    "models_finished": 6,
+    "killed": false,
+    "exit_code": 0
+  },
+  "after_rerun": {
+    "DIM_CUSTOMER": {
+      "rows_production": 109366,
+      "rows_clone": 109366,
+      "only_in_production": 0,
+      "only_in_clone": 0
+    },
+    "DIM_PRODUCT": {
+      "rows_production": 2678,
+      "rows_clone": 2678,
+      "only_in_production": 0,
+      "only_in_clone": 0
+    },
+    "DIM_STORE": {
+      "rows_production": 80,
+      "rows_clone": 80,
+      "only_in_production": 0,
+      "only_in_clone": 0
+    },
+    "FACT_SALES": {
+      "rows_production": 2098633,
+      "rows_clone": 2098633,
+      "only_in_production": 0,
+      "only_in_clone": 0
+    }
+  },
+  "small": {
+    "warehouse": "RETAIL_BENCH_SMALL",
+    "seconds": 30.6,
+    "models_finished": 6,
+    "killed": false,
+    "exit_code": 0
+  },
+  "bench": {
+    "XSMALL": {
+      "seconds": 29.7,
+      "credits_estimate": 0.0167
+    },
+    "SMALL": {
+      "seconds": 30.6,
+      "credits_estimate": 0.0333
+    }
+  },
+  "finished_at": "2026-12-29T10:37:58+00:00"
+}

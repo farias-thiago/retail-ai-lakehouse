@@ -9,8 +9,9 @@ retail_lakehouse:
       private_key_path: "{{ env_var('RETAIL_SF_PRIVATE_KEY') }}"
       authenticator: snowflake_jwt
       role: RETAIL_TRANSFORMER
-      warehouse: RETAIL_WH
-      database: RETAIL
+      # the recovery test points both at a zero-copy clone and a bench warehouse; production otherwise
+      warehouse: "{{ env_var('RETAIL_SF_WAREHOUSE', 'RETAIL_WH') }}"
+      database: "{{ env_var('RETAIL_SF_DATABASE', 'RETAIL') }}"
       schema: CORE
       threads: 4
       query_tag: retail_lakehouse_dbt

@@ -1,30 +1,163 @@
 version: 2
-
 models:
-  - name: fct_reviews
-    description: One row per extracted review, with the order line it was matched to and the versions valid then.
-    columns:
-      - name: review_id
-        tests: [unique, not_null]
-      - name: customer_version_sk
-        tests:
-          - not_null
-          - relationships: {to: ref('dim_customer'), field: version_sk}
-      - name: product_version_sk
-        description: Null when the review could not be tied to one product.
-        tests:
-          - relationships: {to: ref('dim_product'), field: version_sk}
-      - name: language
-        tests:
-          - accepted_values: {values: [en, es, fr, de]}
-  - name: fct_review_aspects
-    description: Grounded aspect opinions per review (quality, delivery, price, packaging, support).
+- name: fct_reviews
+  description: One row per extracted review, with the order line it was matched to and the versions valid then.
+  columns:
+  - name: review_id
     tests:
-      - unique_combination: {columns: [review_id, aspect]}
-    columns:
-      - name: aspect
-        tests:
-          - accepted_values: {values: [quality, delivery, price, packaging, support]}
-      - name: sentiment
-        tests:
-          - accepted_values: {values: [positive, negative]}
+    - unique
+    - not_null
+    data_type: varchar
+  - name: review_ts
+    data_type: timestamp_ntz
+  - name: review_date
+    data_type: date
+  - name: customer_key
+    data_type: number(38,0)
+  - name: customer_version_sk
+    tests:
+    - not_null
+    - relationships:
+        to: ref('dim_customer')
+        field: version_sk
+    data_type: varchar
+  - name: rating
+    data_type: number(38,0)
+  - name: language
+    tests:
+    - accepted_values:
+        values:
+        - en
+        - es
+        - fr
+        - de
+    data_type: varchar
+  - name: order_key
+    data_type: number(38,0)
+  - name: product_key
+    data_type: number(38,0)
+  - name: product_version_sk
+    description: Null when the review could not be tied to one product.
+    tests:
+    - relationships:
+        to: ref('dim_product')
+        field: version_sk
+    data_type: varchar
+  - name: match_method
+    data_type: varchar
+  - name: is_product_matched
+    data_type: boolean
+  - name: is_order_matched
+    data_type: boolean
+  - name: aspects_grounded
+    data_type: number(13,0)
+  - name: aspects_dropped_ungrounded
+    data_type: number(19,0)
+  - name: had_ungrounded_reference
+    data_type: boolean
+  config:
+    contract:
+      enforced: true
+- name: fct_review_aspects
+  description: Grounded aspect opinions per review (quality, delivery, price, packaging, support).
+  tests:
+  - unique_combination:
+      columns:
+      - review_id
+      - aspect
+  columns:
+  - name: review_id
+    data_type: varchar
+  - name: review_date
+    data_type: date
+  - name: customer_key
+    data_type: number(38,0)
+  - name: product_key
+    data_type: number(38,0)
+  - name: product_version_sk
+    data_type: varchar
+  - name: language
+    data_type: varchar
+  - name: rating
+    data_type: number(38,0)
+  - name: aspect
+    tests:
+    - accepted_values:
+        values:
+        - quality
+        - delivery
+        - price
+        - packaging
+        - support
+    data_type: varchar
+  - name: sentiment
+    tests:
+    - accepted_values:
+        values:
+        - positive
+        - negative
+    data_type: varchar
+  - name: sentiment_score
+    data_type: number(1,0)
+  - name: evidence
+    data_type: varchar
+  config:
+    contract:
+      enforced: true
+- name: dim_customer_public
+  config:
+    contract:
+      enforced: true
+  columns:
+  - name: version_sk
+    data_type: varchar
+  - name: customer_key
+    data_type: number(38,0)
+  - name: geo_area_key
+    data_type: number(38,0)
+  - name: customer_since
+    data_type: timestamp_ntz
+  - name: customer_until
+    data_type: timestamp_ntz
+  - name: continent
+    data_type: varchar
+  - name: gender
+    data_type: varchar
+  - name: title
+    data_type: varchar
+  - name: city
+    data_type: varchar
+  - name: state
+    data_type: varchar
+  - name: state_full
+    data_type: varchar
+  - name: zip_code
+    data_type: varchar
+  - name: country
+    data_type: varchar
+  - name: country_full
+    data_type: varchar
+  - name: is_loyalty_member
+    data_type: boolean
+  - name: loyalty_since
+    data_type: timestamp_ntz
+  - name: valid_from
+    data_type: timestamp_ntz
+  - name: valid_to
+    data_type: timestamp_ntz
+  - name: is_current
+    data_type: boolean
+  - name: is_deleted
+    data_type: boolean
+  - name: version_number
+    data_type: number(18,0)
+  - name: change_source
+    data_type: varchar
+  - name: event_id
+    data_type: varchar
+  - name: row_hash
+    data_type: varchar
+  - name: _source_loaded_at
+    data_type: timestamp_ltz
+  - name: age_band
+    data_type: varchar
