@@ -1,0 +1,47 @@
+{
+  "started_at": "2026-12-29T10:54:52+00:00",
+  "clone": "RETAIL_EVOLVE",
+  "drift": {
+    "refused": true,
+    "error": "batches/2024-04-21/reviews.parquet has columns missing from RAW.reviews: ['HELPFUL_VOTES']",
+    "rows_loaded": 0
+  },
+  "evolution": {
+    "rows_loaded_with_new_column": 24,
+    "older_rows_with_a_value": 0,
+    "schema_changes": [
+      [
+        "REVIEWS",
+        "HELPFUL_VOTES",
+        "NUMBER(38, 0)",
+        "batches/2024-04-21/reviews.parquet"
+      ]
+    ],
+    "expected_rows": 24
+  },
+  "isolation": {
+    "stg_reviews_build_ok": true,
+    "stg_reviews_columns": [
+      "REVIEW_ID",
+      "REVIEW_TS",
+      "CUSTOMER_KEY",
+      "RATING",
+      "REVIEW_TEXT",
+      "_LOADED_AT"
+    ],
+    "new_column_reached_staging": false
+  },
+  "breaking": {
+    "retype": {
+      "build_failed": true,
+      "failed_on_contract": true,
+      "message": "This model has an enforced contract that failed. | column_name | definition_type | contract_type | mismatch_reason    | | REVIEW_ID   | FIXED           | TEXT          | data type mismatch |"
+    },
+    "drop": {
+      "build_failed": true,
+      "failed_on_contract": true,
+      "message": "This model has an enforced contract that failed. | column_name | definition_type | contract_type | mismatch_reason       | | REVIEW_ID   |                 | TEXT          | missing in definition |"
+    }
+  },
+  "finished_at": "2026-12-29T10:56:28+00:00"
+}
